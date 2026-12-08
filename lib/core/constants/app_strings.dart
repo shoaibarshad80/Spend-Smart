@@ -223,6 +223,10 @@ class AppStrings {
   static const String lowBalanceSubtitle = 'Remind me when only 20% of my budget is left';
   static const String savingsGoalUpdates = 'Savings Goal Updates';
   static const String savingsGoalSubtitle = 'Progress and milestone alerts for goals';
+  // NEW: weekly savings reminder toggle (SmartAlerts engine).
+  static const String savingsReminders = 'Savings Reminders';
+  static const String savingsRemindersSubtitle =
+      'Weekly nudge while your planned monthly savings are pending';
   static const String currencySelection = 'Currency';
   static const String themeSettings = 'Theme';
   static const String light = 'Light';

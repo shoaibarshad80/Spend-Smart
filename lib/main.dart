@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'app.dart';
+import 'core/services/smart_alerts.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/app_colors.dart';
 import 'providers/auth_provider.dart';
@@ -105,6 +106,20 @@ class _ProviderLinksState extends State<_ProviderLinks> {
     // Sync once at startup so a stored income immediately produces the
     // matching budget even if nothing changes during this session.
     recalc();
+
+    // NEW: bind the smart notification engine. SmartAlerts listens to
+    // the expense / goal / savings providers and pushes REAL
+    // notifications: budget thresholds (50/80/100%), weekly savings
+    // reminders while the monthly plan is unmet, and goal milestone +
+    // completion alerts. See core/services/smart_alerts.dart.
+    SmartAlerts.instance.bind(
+      expenses: context.read<ExpenseProvider>(),
+      budget: budget,
+      goals: context.read<GoalProvider>(),
+      savings: savings,
+      notifications: context.read<NotificationProvider>(),
+      prefs: context.read<NotifPrefsProvider>(),
+    );
   }
 
   @override

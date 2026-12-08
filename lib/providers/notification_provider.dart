@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import '../models/app_notification.dart';
 import '../data/sample_data.dart';
 import '../core/services/supabase_service.dart';
@@ -53,6 +54,32 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   int get unreadCount => _items.where((n) => !n.isRead).length;
+
+  /// Appends a LIVE notification at the top of the list (unread) and
+  /// mirrors it to Supabase when configured. Used by SmartAlerts so the
+  /// app now generates real notifications (budget thresholds, savings
+  /// reminders, goal milestones) instead of only shipping sample rows.
+  void push(
+    NotificationType type, {
+    required String title,
+    required String body,
+    required IconData icon,
+    required Color color,
+    String timeAgo = 'Just now',
+  }) {
+    final n = AppNotification(
+      id: 'n${DateTime.now().millisecondsSinceEpoch}',
+      type: type,
+      title: title,
+      body: body,
+      timeAgo: timeAgo,
+      icon: icon,
+      color: color,
+    );
+    _items.insert(0, n);
+    unawaited(_repo.upsert(n));
+    notifyListeners();
+  }
 
   void markAllRead() {
     _items = _items.map((n) => n.copyWith(isRead: true)).toList();

@@ -38,6 +38,8 @@ class AppConstants {
   static const String keyNotifBudget = 'spendsmart.notif.budget';
   static const String keyNotifLowBalance = 'spendsmart.notif.low_balance';
   static const String keyNotifGoals = 'spendsmart.notif.goals';
+  // NEW: weekly savings reminder toggle.
+  static const String keyNotifSavings = 'spendsmart.notif.savings';
 
   // FAB / nav
   static const double fabSize = 58;

@@ -49,6 +49,16 @@ class NotificationPreferencesScreen extends StatelessWidget {
               value: prefs.goalUpdates,
               onChanged: prefs.setGoalUpdates,
             ),
+            // NEW: weekly savings reminder toggle — backs the
+            // SmartAlerts engine (core/services/smart_alerts.dart).
+            _ToggleRow(
+              icon: Icons.savings_outlined,
+              color: AppColors.primaryIndigo,
+              title: AppStrings.savingsReminders,
+              subtitle: AppStrings.savingsRemindersSubtitle,
+              value: prefs.savingsReminders,
+              onChanged: prefs.setSavingsReminders,
+            ),
             const SizedBox(height: 8),
             Center(
               child: Text(
