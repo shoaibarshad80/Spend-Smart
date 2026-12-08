@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/motion/haptics.dart';
+import '../../core/services/export/csv_export.dart' show buildTransactionsCsv, exportCsvFile;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/security_dialog.dart';
 import '../../core/widgets/staggered_entrance.dart';
 import '../../providers/budget_provider.dart';
 import '../../providers/currency_provider.dart';
+import '../../providers/expense_provider.dart';
 import '../../providers/income_provider.dart';
 import '../../providers/notif_prefs_provider.dart';
 import '../../providers/theme_provider.dart';
@@ -266,6 +268,13 @@ class MoreScreen extends StatelessWidget {
                     MaterialPageRoute(builder: (_) => const GeneralSettingsScreen()),
                   ),
                 ),
+                _MenuItem(
+                  icon: Icons.file_download_rounded,
+                  color: AppColors.catGroceries,
+                  title: 'Export Data',
+                  subtitle: 'Download transactions as CSV',
+                  onTap: () => _exportCsv(context),
+                ),
               ],
             ),
           ),
@@ -309,6 +318,28 @@ class MoreScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Builds a CSV from every expense + income entry and hands it to the
+/// platform export facade. On web (GitHub Pages build) this triggers a
+/// real browser download; on mobile it copies the CSV to the clipboard.
+Future<void> _exportCsv(BuildContext context) async {
+  Haptics.selection();
+  final expenses = context.read<ExpenseProvider>().expenses;
+  final incomes = context.read<IncomeProvider>().earnings;
+  final csv = buildTransactionsCsv(expenses: expenses, incomes: incomes);
+  final now = DateTime.now();
+  final stamp =
+      '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+  final result = await exportCsvFile('spendsmart_$stamp.csv', csv);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+    ..clearSnackBars()
+    ..showSnackBar(SnackBar(
+      content: Text(result.message),
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 4),
+    ));
 }
 
 class _MenuGroup extends StatelessWidget {
