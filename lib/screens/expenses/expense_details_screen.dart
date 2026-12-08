@@ -158,11 +158,12 @@ class ExpenseDetailsScreen extends StatelessWidget {
                         // Same UNDO pattern as the transactions list — the
                         // details delete used to be a plain, unrecoverable
                         // snackbar while the tile delete had UNDO.
+                        // 5-second window, floating at the bottom.
                         messenger.clearSnackBars();
                         messenger.showSnackBar(SnackBar(
                           content: const Text(AppStrings.expenseDeleted),
                           behavior: SnackBarBehavior.floating,
-                          duration: const Duration(seconds: 6),
+                          duration: const Duration(seconds: 5),
                           action: SnackBarAction(
                             label: 'UNDO',
                             textColor: AppColors.primaryIndigo,

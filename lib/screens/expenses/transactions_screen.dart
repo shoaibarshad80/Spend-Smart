@@ -171,9 +171,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
+    // Undo popup lives at the BOTTOM of the screen (floating snackbar)
+    // and auto-dismisses after exactly 5 seconds — tap UNDO to restore.
     messenger.showSnackBar(SnackBar(
       content: Text('Deleted ${Formatters.money(expense.amount)} expense'),
-      duration: const Duration(seconds: 6),
+      duration: const Duration(seconds: 5),
       behavior: SnackBarBehavior.floating,
       action: SnackBarAction(
         label: 'UNDO',
