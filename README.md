@@ -170,6 +170,8 @@ flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
 
 Open `lib/data/sample_data.dart` and edit the constants. Every screen reads from this single source of truth.
 
+> **Clean start (ready for testing):** the app no longer ships with mock records. Expenses, savings goals, notifications, lend & borrow entries, income earnings and the user profile all start **empty**, and every screen already shows its empty state until data exists — either added by the user or loaded from Supabase once configured. Two things intentionally stay as app *configuration* (not mock data): the 8 expense `categories` (the UI needs them to tag records) and the default monthly budget limit (Rs. 25,000, editable on the Budget screen, synced to the `budgets` table).
+
 - **User** — change `SampleData.user` (full name + email).
 - **Budget** — change `SampleData.budget.monthlyLimit` (default Rs. 25,000).
 - **Categories** — edit `SampleData.categories` (id, name, icon, color). Each `Expense.categoryId` references these IDs.
