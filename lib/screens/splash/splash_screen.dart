@@ -9,6 +9,7 @@ import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../providers/auth_provider.dart';
 import '../onboarding/onboarding_screen.dart';
+import '../onboarding/setup_screen.dart';
 import '../dashboard/main_shell.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
@@ -63,12 +64,16 @@ class _SplashScreenState extends State<SplashScreen>
     } else if (seen) {
       // Session gate — with an open session the user lands straight on
       // the dashboard; otherwise the flow starts at the Login screen
-      // (login → register → dashboard), as requested.
+      // (login → register → dashboard), as requested. A session that
+      // never finished the income/budget setup is sent there first.
       final session = prefs.getString(AuthProvider.sessionKey);
-      if (session != null) {
-        _goTo((context) => const MainShell());
-      } else {
+      final setupDone = prefs.getBool(AuthProvider.setupDoneKey) ?? false;
+      if (session == null) {
         _goTo((context) => const LoginScreen());
+      } else if (!setupDone) {
+        _goTo((context) => const SetupScreen());
+      } else {
+        _goTo((context) => const MainShell());
       }
     } else {
       _goTo((context) => const OnboardingScreen());

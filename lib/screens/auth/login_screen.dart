@@ -11,6 +11,7 @@ import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
 import '../dashboard/main_shell.dart';
+import '../onboarding/setup_screen.dart';
 import 'register_screen.dart';
 import 'forgot_password_screen.dart';
 import 'shared_auth_components.dart';
@@ -74,14 +75,22 @@ class _LoginScreenState extends State<LoginScreen>
     }
     // Restore the account name saved at registration (never invented
     // here) so the dashboard greets the right person.
+    // Name stays empty on a fresh login — it is set during sign-up
+    // or later in Edit Profile, never invented here.
+    // (When the account already has a stored name from registration,
+    // that stored name is used instead of an empty one.)
     context.read<UserProvider>().updateUser(UserProfile(
           fullName: auth.accountName,
           email: _emailCtrl.text.trim(),
         ));
     await showPremiumSuccess(context);
     if (!mounted) return;
+    // First login (setup not completed yet) goes to the income/budget
+    // setup screen before the dashboard; everyone else goes straight in.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell()),
+      MaterialPageRoute(
+        builder: (_) => auth.isSetupDone ? const MainShell() : const SetupScreen(),
+      ),
       (_) => false,
     );
   }

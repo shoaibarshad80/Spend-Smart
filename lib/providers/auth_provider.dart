@@ -18,8 +18,13 @@ class AuthProvider extends ChangeNotifier {
   /// from SharedPreferences without depending on provider timing.
   static const sessionKey = 'spendsmart.session';
 
+  /// One-time flag: has the user completed the first-run setup that
+  /// asks for income / budget (the screen right after register)?
+  static const setupDoneKey = 'spendsmart.setup_done';
+
   String? _sessionEmail;
   String _cachedName = '';
+  bool _setupDone = false;
   bool _ready = false;
 
   AuthProvider() {
@@ -30,12 +35,15 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoggedIn => _sessionEmail != null;
 
+  bool get isSetupDone => _setupDone;
+
   bool get isReady => _ready;
 
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       _sessionEmail = prefs.getString(sessionKey);
+      _setupDone = prefs.getBool(setupDoneKey) ?? false;
       if (_sessionEmail != null) {
         final account = _readUsers(prefs)[_sessionEmail];
         _cachedName = (account?['name'] ?? '') as String;
@@ -45,6 +53,19 @@ class AuthProvider extends ChangeNotifier {
     }
     _ready = true;
     notifyListeners();
+  }
+
+  /// Marks the first-run income/budget setup as completed.
+  Future<void> markSetupDone() async {
+    if (_setupDone) return;
+    _setupDone = true;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(setupDoneKey, true);
+    } catch (_) {
+      // Keep the in-memory flag even if persistence fails.
+    }
   }
 
   /// Creates an account and signs the user in.

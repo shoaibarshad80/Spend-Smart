@@ -11,6 +11,7 @@ import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
 import '../dashboard/main_shell.dart';
+import '../onboarding/setup_screen.dart';
 import 'login_screen.dart';
 import 'shared_auth_components.dart';
 
@@ -124,8 +125,10 @@ class _RegisterScreenState extends State<RegisterScreen>
         ));
     await showPremiumSuccess(context);
     if (!mounted) return;
+    // New accounts always go through the income/budget setup screen
+    // before the dashboard — the very first thing the app asks for.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell()),
+      MaterialPageRoute(builder: (_) => const SetupScreen()),
       (_) => false,
     );
   }
