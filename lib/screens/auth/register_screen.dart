@@ -173,7 +173,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                       controller: _nameCtrl,
                       validator: Validators.required,
                       label: 'Full Name',
-                      hint: 'Muhammad Shoaib',
+                      hint: 'Your full name',
                       prefixIcon: Icons.person_outline_rounded,
                       autofillHints: const [AutofillHints.name],
                       textInputAction: TextInputAction.next,

@@ -24,8 +24,10 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController(text: 'muhammad@gmail.com');
-  final _pwdCtrl = TextEditingController(text: 'demo1234');
+  // No pre-filled demo credentials — the tester logs in with their own
+  // values (the app is a UI demo; no real auth happens here).
+  final _emailCtrl = TextEditingController();
+  final _pwdCtrl = TextEditingController();
   bool _loading = false;
   bool _rememberMe = true;
   late final AnimationController _entrance = AnimationController(
@@ -54,9 +56,11 @@ class _LoginScreenState extends State<LoginScreen>
     if (!mounted) return;
     setState(() => _loading = false);
     context.read<UserProvider>().updateUser(UserProfile(
-          fullName: 'Muhammad Shoaib',
-          email: _emailCtrl.text.trim(),
-        ));
+        // Name stays empty on a fresh login — it is set during sign-up
+        // or later in Edit Profile, never invented here.
+        fullName: '',
+        email: _emailCtrl.text.trim(),
+      ));
     await showPremiumSuccess(context);
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
