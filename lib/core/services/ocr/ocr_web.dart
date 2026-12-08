@@ -32,6 +32,7 @@ Future<String> recognizeReceiptText(XFile image) async {
   final bytes = await image.readAsBytes();
   final dataUrl = 'data:${_mimeOf(bytes)};base64,${base64Encode(bytes)}';
   final result = await _tesseractRecognize(dataUrl.toJS, 'eng'.toJS, null)
+      .toDart
       .timeout(
         const Duration(seconds: 45),
         onTimeout: () => throw StateError('OCR timed out'),

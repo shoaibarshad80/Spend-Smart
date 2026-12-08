@@ -134,7 +134,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     final file = _pickedFile;
     if (file == null) return;
     try {
-      final text = await OcrEngine.recognizeReceiptText(file);
+      final text = await recognizeReceiptText(file);
       if (!mounted || gen != _scanGeneration) return;
       final candidates = BillTextParser.candidates(text);
       final title = BillTextParser.guessTitle(text);
