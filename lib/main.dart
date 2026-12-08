@@ -48,7 +48,10 @@ class _Providers extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => IncomeProvider()),
         ChangeNotifierProvider(create: (_) => LendBorrowProvider()),
       ],
-      child: const _ProviderLinks(
+      // NOT const: the Builder closure below is a runtime expression and
+      // a const context would reject it (dart2js: "Not a constant
+      // expression" — caught by CI in run 48058890077).
+      child: _ProviderLinks(
         // Builder body keeps its original indentation on purpose — the
         // placeholder comment lines below must stay byte-identical.
         child: Builder(builder: (context) {
