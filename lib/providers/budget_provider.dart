@@ -1,18 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/budget.dart';
 import '../data/sample_data.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/budget_repository.dart';
 
 class BudgetProvider extends ChangeNotifier {
+  static const _kAutoBudget = 'spendsmart.auto_budget';
+
   BudgetProvider() {
+    _loadAutoFlag();
     _loadFromSupabase();
     _listenRemote();
   }
 
   Budget _budget = SampleData.budget;
+
+  /// Auto-budget mode (default ON): the monthly limit is recomputed as
+  /// "income − savings" every time income or the savings plan changes,
+  /// so the budget grows as income grows and shrinks by the amount the
+  /// user sets aside. See autoAdjust + the provider binder in main.dart.
+  bool _autoBudget = true;
 
   // ---------- Supabase sync ----------
   final BudgetRepository _repo = BudgetRepository();
@@ -52,6 +62,49 @@ class BudgetProvider extends ChangeNotifier {
   Budget get budget => _budget;
 
   double get monthlyLimit => _budget.monthlyLimit;
+
+  bool get autoBudgetEnabled => _autoBudget;
+
+  Future<void> _loadAutoFlag() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getBool(_kAutoBudget);
+      if (stored != null) {
+        _autoBudget = stored;
+        notifyListeners();
+      }
+    } catch (_) {
+      // Preferences unavailable — keep the default (auto ON).
+    }
+  }
+
+  Future<void> setAutoBudgetEnabled(bool enabled) async {
+    if (_autoBudget == enabled) return;
+    _autoBudget = enabled;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_kAutoBudget, enabled);
+    } catch (_) {
+      // Keep the in-memory flag even if persistence fails.
+    }
+  }
+
+  /// Recomputes the monthly limit from income and savings. Only acts
+  /// when auto-budget is ON and income is actually set (> 0), so a
+  /// fresh install keeps the built-in default limit until the user
+  /// records an income. Called by the provider binder in main.dart on
+  /// every income / savings change — and once at startup.
+  void autoAdjust(double incomeTotal, double savingsMonthly) {
+    if (!_autoBudget) return;
+    if (incomeTotal <= 0) return;
+    final target = incomeTotal - savingsMonthly;
+    final clamped = target < 0 ? 0.0 : target;
+    if ((clamped - _budget.monthlyLimit).abs() < 0.01) return;
+    _budget = Budget(monthlyLimit: clamped);
+    unawaited(_repo.saveMonthlyLimit(clamped));
+    notifyListeners();
+  }
 
   void updateBudget(double newLimit) {
     _budget = Budget(monthlyLimit: newLimit);

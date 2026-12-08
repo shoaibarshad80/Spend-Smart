@@ -46,23 +46,62 @@ class _Providers extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => IncomeProvider()),
         ChangeNotifierProvider(create: (_) => LendBorrowProvider()),
       ],
-      child: Builder(
-        builder: (context) {
-          final theme = context.watch<ThemeProvider>();
-          // While prefs are loading, render a plain splash-less placeholder
-          // so we don't flash the wrong theme.
-          if (!theme.isLoaded) {
-            return MaterialApp(
-              debugShowCheckedModeBanner: false,
-              home: Material(
-                color: AppColors.lightBackground,
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-            );
-          }
-          return const SpendSmartApp();
-        },
+      child: const _ProviderLinks(
+        child: Builder(
+          builder: (context) {
+            final theme = context.watch<ThemeProvider>();
+            // While prefs are loading, render a plain splash-less placeholder
+            // so we don't flash the wrong theme.
+            if (!theme.isLoaded) {
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                home: Material(
+                  color: AppColors.lightBackground,
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
+              );
+            }
+            return const SpendSmartApp();
+          },
+        ),
       ),
     );
   }
+}
+
+/// Wires the cross-provider reaction behind "budget grows as income
+/// grows": whenever income or the monthly savings plan change, the
+/// budget is recomputed as income − savings (only while auto-budget is
+/// enabled — see BudgetProvider.autoAdjust).
+///
+/// Listeners are registered once here, at the top of the widget tree,
+/// so EVERY income/savings change anywhere in the app (Income screen,
+/// setup screen, another device via Supabase sync) updates the budget
+/// without each screen having to remember to do it.
+class _ProviderLinks extends StatefulWidget {
+  const _ProviderLinks({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_ProviderLinks> createState() => _ProviderLinksState();
+}
+
+class _ProviderLinksState extends State<_ProviderLinks> {
+  @override
+  void initState() {
+    super.initState();
+    final income = context.read<IncomeProvider>();
+    final savings = context.read<SavingsProvider>();
+    final budget = context.read<BudgetProvider>();
+    void recalc() => budget.autoAdjust(income.totalIn(), savings.monthlyAmount);
+    income.addListener(recalc);
+    savings.addListener(recalc);
+    // Sync once at startup so a stored income immediately produces the
+    // matching budget even if nothing changes during this session.
+    recalc();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

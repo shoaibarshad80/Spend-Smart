@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/motion/haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
@@ -19,6 +20,7 @@ class EditBudgetScreen extends StatefulWidget {
 class _EditBudgetScreenState extends State<EditBudgetScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _amountCtrl;
+  late final BudgetProvider _budgetRef;
   bool _saving = false;
 
   @override
@@ -29,10 +31,31 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
         text: current == current.roundToDouble()
             ? current.toStringAsFixed(0)
             : current.toStringAsFixed(2));
+    // Keep the field in sync while auto-budget recomputes the limit
+    // (e.g. income or savings change on another screen/device).
+    _budgetRef = context.read<BudgetProvider>();
+    _budgetRef.addListener(_syncFieldFromBudget);
+  }
+
+  void _syncFieldFromBudget() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final limit = context.read<BudgetProvider>().monthlyLimit;
+      final parsed = double.tryParse(_amountCtrl.text) ?? -1;
+      if ((parsed - limit).abs() > 0.01) {
+        setState(() {
+          _amountCtrl.text = limit == limit.roundToDouble()
+              ? limit.toStringAsFixed(0)
+              : limit.toStringAsFixed(2);
+        });
+      }
+    });
   }
 
   @override
   void dispose() {
+    _budgetRef.removeListener(_syncFieldFromBudget);
     _amountCtrl.dispose();
     super.dispose();
   }
@@ -43,7 +66,13 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
     final v = double.parse(_amountCtrl.text.trim());
-    context.read<BudgetProvider>().updateBudget(v);
+    final budget = context.read<BudgetProvider>();
+    // A manual save turns auto-budget off, otherwise the next income
+    // change would immediately overwrite the value just typed.
+    if (budget.autoBudgetEnabled) {
+      await budget.setAutoBudgetEnabled(false);
+    }
+    budget.updateBudget(v);
     setState(() => _saving = false);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -54,6 +83,7 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auto = context.watch<BudgetProvider>().autoBudgetEnabled;
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.editBudget),
@@ -71,6 +101,67 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 8),
+                // ═══ AUTO-BUDGET SWITCH (added per user request) ═══
+                // ON: the budget recalculates itself as income − savings
+                // whenever income or the savings plan change. OFF: the
+                // typed limit stays fixed until edited again.
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: auto
+                        ? AppColors.mint.withOpacity(0.08)
+                        : AppColorsOf.card(context).withOpacity(0.5),
+                    border: Border.all(
+                      color: auto
+                          ? AppColors.mint.withOpacity(0.4)
+                          : AppColorsOf.border(context),
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.auto_graph_rounded,
+                        color: auto
+                            ? AppColors.mint
+                            : AppColorsOf.tertiaryText(context),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Auto budget',
+                                style: TextStyles.body(context,
+                                    weight: FontWeight.w600)),
+                            const SizedBox(height: 2),
+                            Text(
+                              auto
+                                  ? 'Follows your income: income − savings'
+                                  : 'Fixed amount you set manually',
+                              style: TextStyles.caption(context).copyWith(
+                                  color:
+                                      AppColorsOf.tertiaryText(context)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Switch(
+                        value: auto,
+                        activeColor: AppColors.mint,
+                        onChanged: (v) {
+                          Haptics.selection();
+                          context
+                              .read<BudgetProvider>()
+                              .setAutoBudgetEnabled(v);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
                 _AmountField(controller: _amountCtrl),
                 const SizedBox(height: 16),
                 // Period display (read-only)
@@ -89,6 +180,18 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
                   style: TextStyles.caption(context),
                   textAlign: TextAlign.center,
                 ),
+                // Auto-budget note so the manual value's lifetime is clear.
+                if (auto)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Auto budget is on — this changes with your income',
+                      style: TextStyles.caption(context).copyWith(
+                          color: AppColorsOf.tertiaryText(context),
+                          fontSize: 10),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
               ],
             ),
           ),
