@@ -15,34 +15,10 @@ import '../models/ledger_entry.dart';
 class LendBorrowProvider extends ChangeNotifier {
   static const _kEntries = 'lend_borrow_entries';
 
-  List<LedgerEntry> _entries = [
-    LedgerEntry(
-      id: 'lb-sample-1',
-      person: 'Ahmed',
-      amount: 2500,
-      note: 'Lunch & movie',
-      date: DateTime.now().subtract(const Duration(days: 2)),
-      direction: LedgerDirection.given,
-    ),
-    LedgerEntry(
-      id: 'lb-sample-2',
-      person: 'Sara',
-      amount: 1000,
-      note: 'Concert ticket',
-      date: DateTime.now().subtract(const Duration(days: 5)),
-      direction: LedgerDirection.taken,
-    ),
-    LedgerEntry(
-      id: 'lb-sample-3',
-      person: 'Bilal',
-      amount: 500,
-      note: 'Uber ride',
-      date: DateTime.now().subtract(const Duration(days: 8)),
-      direction: LedgerDirection.given,
-      settled: true,
-      settledDate: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-  ];
+  // Starts empty on purpose — no mock people or amounts. Entries come
+  // from the Supabase `ledger_entries` table when configured, otherwise
+  // from what the user records (also cached in SharedPreferences).
+  List<LedgerEntry> _entries = [];
 
   LendBorrowProvider() {
     // Prefer cloud data when Supabase is configured; otherwise keep the
