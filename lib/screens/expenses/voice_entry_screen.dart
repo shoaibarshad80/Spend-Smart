@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -38,6 +41,12 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
   VoiceExpenseParse? _parsed;
   String _problem = '';
 
+  // Live microphone loudness (normalised 0..1) from the recognizer's
+  // sound-level stream — drives the orb + waveform so the screen visibly
+  // reacts WHILE the user speaks instead of looking frozen.
+  StreamSubscription<double>? _levelSub;
+  double _soundLevel = 0;
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +59,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
   @override
   void dispose() {
     _pulse.dispose();
+    _levelSub?.cancel();
     // Release the microphone even if the user leaves mid-listening.
     if (_speechReady && _speech.isListening) {
       _speech.stop();
@@ -92,8 +102,18 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
           cancelOnError: true,
           listenFor: const Duration(seconds: 12),
         ),
+        // Auto-off: after 3 seconds of silence the engine stops by
+        // itself, the 'notListening' status fires and the screen closes
+        // out — the user never has to tap Stop.
+        pauseFor: const Duration(seconds: 3),
         localeId: 'en_US',
       );
+      // Wire the loudness meter for the live animation.
+      _levelSub?.cancel();
+      _levelSub = _speech.soundLevelStream.listen((db) {
+        if (!mounted) return;
+        setState(() => _soundLevel = (db.clamp(0, 30)) / 30);
+      });
     } catch (_) {
       // initialize/listen can throw when the browser has no speech API
       // or the permission prompt was dismissed — map both to friendly
@@ -114,6 +134,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
 
   void _finishListening() {
     if (!mounted || _state != _VoiceState.listening) return;
+    _resetLevelMeter();
     final text = _transcript.trim();
     if (text.isEmpty) {
       _fail(AppStrings.voiceNoSpeech);
@@ -126,6 +147,22 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
       _state = parsed.ok ? _VoiceState.done : _VoiceState.error;
     });
     Haptics.success();
+  }
+
+  /// Manual stop (Stop button or tapping the orb mid-listen). The
+  /// engine answers with a 'done' status which routes into
+  /// _finishListening — the meter reset happens there.
+  Future<void> _stopListening() async {
+    _levelSub?.cancel();
+    _levelSub = null;
+    if (mounted) setState(() => _soundLevel = 0);
+    await _speech.stop();
+  }
+
+  void _resetLevelMeter() {
+    _levelSub?.cancel();
+    _levelSub = null;
+    _soundLevel = 0;
   }
 
   void _onSpeechError(String code) {
@@ -181,22 +218,26 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
               _statusPill(),
               const Spacer(flex: 2),
               GestureDetector(
-                onTap:
-                    _state == _VoiceState.idle ||
-                        _state == _VoiceState.error ||
-                        _state == _VoiceState.denied ||
-                        _state == _VoiceState.unsupported
-                    ? _start
-                    : null,
+                // Tap = talk: one tap starts listening, a second tap (or
+                // the Stop button) stops early — otherwise silence turns
+                // the recognizer off automatically after 3 seconds.
+                onTap: _state == _VoiceState.listening
+                    ? _stopListening
+                    : _start,
                 child: AnimatedBuilder(
                   animation: _pulse,
                   builder: (context, child) {
-                    final scale = _state == _VoiceState.listening
-                        ? 1.0 + (_pulse.value * 0.15)
+                    final listening = _state == _VoiceState.listening;
+                    // Live loudness 0..1 + the breathing cycle drive the
+                    // whole orb — it now visibly reacts to the voice.
+                    final level = listening ? _soundLevel : 0.0;
+                    final breathe = _pulse.value;
+                    final scale = listening
+                        ? 1.0 + level * 0.22 + breathe * 0.05
                         : 1.0;
-                    final opacity = _state == _VoiceState.listening
-                        ? 1.0 - (_pulse.value * 0.6)
-                        : 0.4;
+                    final halo = listening
+                        ? (0.18 + level * 0.30 + breathe * 0.10)
+                        : 0.16 + (breathe * 0.12);
                     return Stack(
                       alignment: Alignment.center,
                       children: [
@@ -205,7 +246,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                           height: 160,
                           decoration: BoxDecoration(
                             color: AppColors.primaryIndigo.withOpacity(
-                              0.06 + (opacity * 0.16),
+                              halo * 0.55,
                             ),
                             shape: BoxShape.circle,
                           ),
@@ -215,11 +256,26 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                           height: 120,
                           decoration: BoxDecoration(
                             color: AppColors.primaryIndigo.withOpacity(
-                              0.10 + (opacity * 0.18),
+                              halo * 0.75,
                             ),
                             shape: BoxShape.circle,
                           ),
                         ),
+                        // Expanding ripple ring while listening —
+                        // travels outward with the breathing cycle.
+                        if (listening)
+                          Container(
+                            width: 150 + breathe * 46,
+                            height: 150 + breathe * 46,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.primaryIndigo
+                                    .withOpacity((1 - breathe) * 0.40),
+                                width: 2,
+                              ),
+                            ),
+                          ),
                         Transform.scale(
                           scale: scale,
                           child: Container(
@@ -251,20 +307,34 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                   },
                 ),
               ),
-              const SizedBox(height: 28),
-              Text(
-                _headline(),
-                style: TextStyles.h3(context),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _subtitle(),
-                style: TextStyles.body(
-                  context,
-                  color: AppColorsOf.secondaryText(context),
+              const SizedBox(height: 20),
+              // Live waveform — 7 dancing bars fed by the microphone
+              // loudness, so speaking produces immediate visual feedback.
+              if (_state == _VoiceState.listening) _waveform(),
+              const SizedBox(height: 20),
+              // AnimatedSwitcher keeps the headline/subtitle from jumping
+              // around when the state text changes mid-listening.
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: Column(
+                  key: ValueKey<_VoiceState>(_state),
+                  children: [
+                    Text(
+                      _headline(),
+                      style: TextStyles.h3(context),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _subtitle(),
+                      style: TextStyles.body(
+                        context,
+                        color: AppColorsOf.secondaryText(context),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                textAlign: TextAlign.center,
               ),
               const Spacer(flex: 1),
               if (_state == _VoiceState.done) ...[
@@ -295,7 +365,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                 ),
               ] else if (_state == _VoiceState.listening) ...[
                 OutlinedButton(
-                  onPressed: () => _speech.stop(),
+                  onPressed: _stopListening,
                   child: Text(AppStrings.voiceStop),
                 ),
               ] else if (_state == _VoiceState.idle) ...[
@@ -366,6 +436,42 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
           ),
         ],
       ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Live waveform — 7 rounded bars whose heights mix the real
+  // microphone loudness with a per-bar sine phase, so the row dances
+  // the moment the user starts speaking.
+  // ─────────────────────────────────────────────────────────────────
+  Widget _waveform() {
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final level = _soundLevel;
+        final t = _pulse.value * math.pi * 2;
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (int i = 0; i < 7; i++)
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: 5,
+                height: (8 +
+                        (6 + level * 40) *
+                            (0.35 +
+                                0.65 * math.sin(t + i * 1.1).abs()))
+                    .clamp(8.0, 52.0),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryIndigo.withOpacity(
+                    0.45 + (level * 0.55).clamp(0.0, 0.5),
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 
