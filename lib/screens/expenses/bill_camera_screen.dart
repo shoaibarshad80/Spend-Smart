@@ -127,6 +127,12 @@ class _BillCameraScreenState extends State<BillCameraScreen>
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: const Text('Live Bill Scan'),
+        // Explicit back button — every screen in the app shows one, the
+        // camera screen should not rely on the implied leading only.
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
       ),
       body: SafeArea(
         child: _error != null
