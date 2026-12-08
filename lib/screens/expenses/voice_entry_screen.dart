@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -41,10 +40,10 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
   VoiceExpenseParse? _parsed;
   String _problem = '';
 
-  // Live microphone loudness (normalised 0..1) from the recognizer's
-  // sound-level stream — drives the orb + waveform so the screen visibly
-  // reacts WHILE the user speaks instead of looking frozen.
-  StreamSubscription<double>? _levelSub;
+  // Live microphone loudness (normalised 0..1) reported by the
+  // recognizer's onSoundLevelChange callback — drives the orb +
+  // waveform so the screen visibly reacts WHILE the user speaks
+  // instead of looking frozen.
   double _soundLevel = 0;
 
   @override
@@ -59,7 +58,6 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
   @override
   void dispose() {
     _pulse.dispose();
-    _levelSub?.cancel();
     // Release the microphone even if the user leaves mid-listening.
     if (_speechReady && _speech.isListening) {
       _speech.stop();
@@ -95,6 +93,8 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
         _fail(AppStrings.voiceUnsupported, _VoiceState.unsupported);
         return;
       }
+      // Wire the loudness meter for the live animation — the recognizer
+      // reports sound levels through the onSoundLevelChange callback.
       await _speech.listen(
         onResult: _onSpeechResult,
         listenOptions: SpeechListenOptions(
@@ -106,14 +106,12 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
         // itself, the 'notListening' status fires and the screen closes
         // out — the user never has to tap Stop.
         pauseFor: const Duration(seconds: 3),
+        onSoundLevelChange: (db) {
+          if (!mounted) return;
+          setState(() => _soundLevel = (db.clamp(0, 30)) / 30);
+        },
         localeId: 'en_US',
       );
-      // Wire the loudness meter for the live animation.
-      _levelSub?.cancel();
-      _levelSub = _speech.soundLevelStream.listen((db) {
-        if (!mounted) return;
-        setState(() => _soundLevel = (db.clamp(0, 30)) / 30);
-      });
     } catch (_) {
       // initialize/listen can throw when the browser has no speech API
       // or the permission prompt was dismissed — map both to friendly
@@ -153,15 +151,11 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
   /// engine answers with a 'done' status which routes into
   /// _finishListening — the meter reset happens there.
   Future<void> _stopListening() async {
-    _levelSub?.cancel();
-    _levelSub = null;
     if (mounted) setState(() => _soundLevel = 0);
     await _speech.stop();
   }
 
   void _resetLevelMeter() {
-    _levelSub?.cancel();
-    _levelSub = null;
     _soundLevel = 0;
   }
 
