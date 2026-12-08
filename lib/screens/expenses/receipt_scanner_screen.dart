@@ -1,27 +1,29 @@
-import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/motion/haptics.dart';
+import '../../core/services/bill_text_parser.dart';
+import '../../core/services/ocr/ocr_engine.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/premium_motion.dart';
 import '../../data/sample_data.dart';
-import '../../models/category.dart';
 import '../../models/expense.dart';
+import 'bill_camera_screen.dart';
 
-/// Receipt scanner screen — user picks an image (gallery or camera),
-/// the scanner "reads" the receipt and extracts merchant / amount / date /
-/// category, then pre-fills the Add Expense form.
+/// Receipt scanner screen — user picks an image (gallery, take photo, or
+/// the live camera scan), real OCR reads the bill and extracts merchant /
+/// amount / category, then pre-fills the Add Expense form.
 ///
-/// Note: Real OCR (google_mlkit_text_recognition) is mobile-only and has
-/// no web build. Since the app deploys to GitHub Pages (Flutter web), the
-/// extraction here is a SIMULATED mock that picks a plausible merchant +
-/// amount + category. The image picking itself is real (uses the
-/// image_picker package which works on web, Android, and iOS).
+/// OCR runs through the platform-adaptive OcrEngine: Google ML Kit on
+/// mobile, Tesseract.js on the web (GitHub Pages) build. Because OCR
+/// text is noisy, amounts come back as a ranked candidate list — the
+/// user picks one (or types an amount) and reviews everything before
+/// the expense is handed to the form, so a misread can never save
+/// silently.
 class ReceiptScannerScreen extends StatefulWidget {
   const ReceiptScannerScreen({super.key});
 
@@ -32,14 +34,32 @@ class ReceiptScannerScreen extends StatefulWidget {
 class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   // Selected image as raw bytes — works on web (blob) + mobile (file).
   Uint8List? _imageBytes;
+  // The picked image file — mobile OCR reads it by path, web OCR by
+  // bytes, so both engines share one picked-file pipeline.
+  XFile? _pickedFile;
   // Whether a scan is currently in progress (shows shimmer overlay).
   bool _scanning = false;
-  // The extracted expense — null until scan completes.
-  Expense? _scanned;
-  // Picked category's sample model (for icon + color preview).
-  Category? _scannedCategory;
+  // Whether OCR already ran for the current image (gates the result UI).
+  bool _ocrRan = false;
+  // Whether OCR could not find or read any amount on this bill.
+  bool _ocrFailed = false;
+  // Ranked amounts found on the bill — the user picks one or types
+  // their own, so nothing lands in the form unconfirmed.
+  List<AmountCandidate> _candidates = const [];
+  double? _selectedAmount;
+  // Extracted merchant title and category id from the OCR text.
+  String _scanTitle = '';
+  String _scanCategoryId = 'others';
+  // Manual amount entry — always available, even when OCR succeeded.
+  final _amountCtrl = TextEditingController();
 
   final _picker = ImagePicker();
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickFromGallery() async {
     try {
@@ -49,7 +69,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      _onImagePicked(bytes);
+      _onImagePicked(file, bytes);
     } on Exception catch (_) {
       _showErrorSnack('Could not pick image from gallery.');
     }
@@ -63,107 +83,83 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      _onImagePicked(bytes);
+      _onImagePicked(file, bytes);
     } on Exception catch (_) {
       _showErrorSnack('Could not access camera. Try gallery instead.');
+    }
+  }
+
+  Future<void> _scanLive() async {
+    try {
+      // Live camera screen pops the captured XFile back — same OCR
+      // pipeline as a picked image, just captured in-app.
+      final XFile? shot = await Navigator.of(context).push<XFile>(
+        MaterialPageRoute(builder: (_) => const BillCameraScreen()),
+      );
+      if (shot == null) return;
+      final bytes = await shot.readAsBytes();
+      _onImagePicked(shot, bytes);
+    } catch (_) {
+      _showErrorSnack('Could not open the live camera.');
     }
   }
 
   int _scanGeneration = 0; // invalidates stale scans after a reset/retake
   bool _popping = false; // guards a fast double-tap popping twice
 
-  void _onImagePicked(Uint8List bytes) {
+  void _onImagePicked(XFile file, Uint8List bytes) {
     // Guard re-entry — tapping "Pick another" mid-scan used to start an
     // overlapping scan whose stale result could land for the old image.
     if (_scanning) return;
     Haptics.light();
     final gen = ++_scanGeneration;
     setState(() {
+      _pickedFile = file;
       _imageBytes = bytes;
       _scanning = true;
-      _scanned = null;
+      _ocrRan = false;
+      _ocrFailed = false;
+      _candidates = const [];
+      _selectedAmount = null;
+      _amountCtrl.clear();
     });
     _runScan(gen);
   }
 
-  /// Simulated OCR — picks a plausible merchant + amount + category from
-  /// the sample data, then "extracts" an Expense pre-fill.
-  /// In a real implementation this would call google_mlkit_text_recognition
-  /// (mobile-only) or a cloud OCR API. On web (GitHub Pages) neither is
-  /// available, so the demo flow simulates the result.
+  /// Real OCR through the platform-adaptive engine (ML Kit on mobile,
+  /// Tesseract.js on web), then parse merchant + ranked amount candidates
+  /// out of the recognized text. Never throws — every failure becomes a
+  /// friendly manual-entry state instead of a crash.
   Future<void> _runScan(int gen) async {
-    // Simulate OCR latency — 1.8s feels realistic for a small image.
-    await Future.delayed(const Duration(milliseconds: 1800));
-    if (!mounted) return;
-    // A reset / retake happened while we waited — drop the stale result
-    // instead of flashing a result card with no image.
-    if (gen != _scanGeneration) return;
-
-    // Mock merchant list — each entry maps a merchant to a category id
-    // so we can pre-fill the right category on AddExpenseScreen.
-    final merchants = <(String, String)>[
-      ('KFC', 'food'),
-      ('McDonald\'s', 'food'),
-      ('Subway', 'food'),
-      ('Pizza Hut', 'food'),
-      ('Canteen', 'food'),
-      ('Uber', 'transport'),
-      ('Careem', 'transport'),
-      ('Metro Bus', 'transport'),
-      ('Daewoo', 'transport'),
-      ('Fuel Station', 'transport'),
-      ('Imtiaz Mart', 'groceries'),
-      ('Carrefour', 'groceries'),
-      ('Naheed', 'groceries'),
-      ('K-Electric', 'bills'),
-      ('SSGC Gas', 'bills'),
-      ('Water Board', 'bills'),
-      ('Nayatel', 'internet'),
-      ('PTCL', 'internet'),
-      ('Transworld', 'internet'),
-      ('Netflix', 'entertainment'),
-      ('Cinepax', 'entertainment'),
-      ('HBL', 'others'),
-      ('Daraz', 'shopping'),
-      ('Servis', 'shopping'),
-      ('Staples', 'others'),
-    ];
-
-    final rng = Random();
-    final entry = merchants[rng.nextInt(merchants.length)];
-    final merchantName = entry.$1;
-    final categoryId = entry.$2;
-    // Plausible amount ranges per category
-    final amountRange = switch (categoryId) {
-      'food' => (150.0, 1500.0),
-      'transport' => (50.0, 800.0),
-      'groceries' => (500.0, 8000.0),
-      'bills' => (1000.0, 12000.0),
-      'internet' => (1500.0, 5000.0),
-      'entertainment' => (300.0, 2500.0),
-      'shopping' => (500.0, 10000.0),
-      _ => (100.0, 2000.0),
-    };
-    final amount =
-        (amountRange.$1 + rng.nextDouble() * (amountRange.$2 - amountRange.$1))
-            .roundToDouble();
-
-    final expense = Expense(
-      id: 'scan_${DateTime.now().millisecondsSinceEpoch}',
-      title: merchantName,
-      amount: amount,
-      categoryId: categoryId,
-      date: DateTime.now(),
-      note: 'Scanned from receipt image',
-    );
-
-    final category = SampleData.categoryById(categoryId);
-    setState(() {
-      _scanned = expense;
-      _scannedCategory = category;
-      _scanning = false;
-    });
-    Haptics.success();
+    final file = _pickedFile;
+    if (file == null) return;
+    try {
+      final text = await OcrEngine.recognizeReceiptText(file);
+      if (!mounted || gen != _scanGeneration) return;
+      final candidates = BillTextParser.candidates(text);
+      final title = BillTextParser.guessTitle(text);
+      setState(() {
+        _candidates = candidates;
+        _scanTitle = title.isEmpty ? 'Scanned receipt' : title;
+        _scanCategoryId = BillTextParser.guessCategoryId(text);
+        _selectedAmount = candidates.isEmpty ? null : candidates.first.value;
+        _ocrFailed = candidates.isEmpty;
+        _ocrRan = true;
+        _scanning = false;
+      });
+      Haptics.success();
+    } catch (_) {
+      if (!mounted || gen != _scanGeneration) return;
+      setState(() {
+        _candidates = const [];
+        _selectedAmount = null;
+        _scanTitle = 'Scanned receipt';
+        _scanCategoryId = 'others';
+        _ocrFailed = true;
+        _ocrRan = true;
+        _scanning = false;
+      });
+    }
   }
 
   void _showErrorSnack(String message) {
@@ -173,8 +169,24 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     );
   }
 
+  void _selectAmount(double value) {
+    setState(() {
+      _selectedAmount = value;
+      _amountCtrl.text = value == value.roundToDouble()
+          ? value.toStringAsFixed(0)
+          : value.toStringAsFixed(2);
+    });
+    Haptics.selection();
+  }
+
+  void _onManualAmount(String text) {
+    final v = double.tryParse(text.replaceAll(',', ''));
+    setState(() => _selectedAmount = (v != null && v > 0) ? v : null);
+  }
+
   void _addAsExpense() {
-    if (_scanned == null || _scanning || _popping) return;
+    final amount = _selectedAmount;
+    if (amount == null || amount <= 0 || _scanning || _popping) return;
     _popping = true; // a quick double-tap used to pop the screen below too
     Haptics.selection();
     // Pop back to the caller with the scanned Expense.
@@ -183,17 +195,30 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     // - When launched from Home quick action, the caller does
     //   pushReplacement(AddExpenseScreen(prefill: result)).
     // Both flows are handled by the caller via Navigator.pop(scanned).
-    Navigator.of(context).pop(_scanned);
+    Navigator.of(context).pop(
+      Expense(
+        id: 'scan_${DateTime.now().millisecondsSinceEpoch}',
+        title: _scanTitle.isEmpty ? 'Scanned receipt' : _scanTitle,
+        amount: amount,
+        categoryId: _scanCategoryId,
+        date: DateTime.now(),
+        note: 'Scanned from bill (OCR)',
+      ),
+    );
   }
 
   void _reset() {
     // Bump the generation so any in-flight scan is discarded on completion.
     _scanGeneration++;
     setState(() {
+      _pickedFile = null;
       _imageBytes = null;
       _scanning = false;
-      _scanned = null;
-      _scannedCategory = null;
+      _ocrRan = false;
+      _ocrFailed = false;
+      _candidates = const [];
+      _selectedAmount = null;
+      _amountCtrl.clear();
     });
   }
 
@@ -248,7 +273,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               const SizedBox(height: 16),
 
               // ── Source buttons (always visible until scan completes) ──
-              if (_scanned == null) ...[
+              if (!_ocrRan && !_scanning) ...[
                 Row(
                   children: [
                     Expanded(
@@ -274,17 +299,27 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 12),
+                _sourceButton(
+                  icon: Icons.center_focus_weak_rounded,
+                  label: 'Live Camera Scan',
+                  color: AppColors.mint,
+                  onTap: _scanLive,
+                ),
               ],
 
-              // ── Scanned result ──
-              if (_scanned != null && _scannedCategory != null) ...[
-                const SizedBox(height: 8),
-                _scannedResultCard(),
+              // ── Scanned result: candidates, confirmation, add ──
+              if (!_scanning && _ocrRan) ...[
+                const SizedBox(height: 16),
+                _resultSection(),
                 const SizedBox(height: 16),
                 MorphingLoadingButton(
                   label: 'Add as Expense',
                   icon: Icons.check_circle_rounded,
-                  onPressed: _addAsExpense,
+                  onPressed:
+                      (_selectedAmount != null && _selectedAmount! > 0)
+                          ? _addAsExpense
+                          : null,
                 ),
                 const SizedBox(height: 8),
                 TextButton(
@@ -295,6 +330,120 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Result section — ranked amount candidates as chips, an always-
+  // available manual amount field, and the review card. The user must
+  // actively pick or type an amount before "Add as Expense" enables.
+  // ─────────────────────────────────────────────────────────────────
+  Widget _resultSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_candidates.isNotEmpty) ...[
+          Text(
+            'Amounts found on the bill — tap to use one',
+            style: TextStyles.caption(context, weight: FontWeight.w700)
+                .copyWith(color: AppColorsOf.secondaryText(context)),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final c in _candidates) _amountChip(c)],
+          ),
+          const SizedBox(height: 14),
+        ] else ...[
+          _ocrFailedNote(),
+          const SizedBox(height: 14),
+        ],
+        TextField(
+          controller: _amountCtrl,
+          onChanged: _onManualAmount,
+          keyboardType:
+              const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            labelText: 'Or type the amount manually',
+            prefixText: 'Rs.  ',
+            border: const OutlineInputBorder(),
+            filled: true,
+            fillColor: AppColorsOf.card(context),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _scannedResultCard(),
+      ],
+    );
+  }
+
+  Widget _amountChip(AmountCandidate c) {
+    final selected = _selectedAmount == c.value;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _selectAmount(c.value),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.mint.withOpacity(0.18)
+              : AppColorsOf.card(context),
+          border: Border.all(
+            color: selected ? AppColors.mint : AppColorsOf.border(context),
+            width: selected ? 1.5 : 1,
+          ),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              Formatters.money(c.value),
+              style: TextStyles.body(context, weight: FontWeight.w700)
+                  .copyWith(
+                      color: selected
+                          ? AppColors.mint
+                          : AppColorsOf.mainText(context)),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              '"${_shortLine(c.sourceLine)}"',
+              style: TextStyles.caption(context)
+                  .copyWith(color: AppColorsOf.tertiaryText(context)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _shortLine(String line) {
+    final l = line.trim();
+    return l.length > 24 ? '${l.substring(0, 24)}…' : l;
+  }
+
+  Widget _ocrFailedNote() {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.info_outline_rounded,
+              color: AppColors.warning, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              "Couldn't read an amount from this image — enter it below or try a sharper photo.",
+              style: TextStyles.caption(context)
+                  .copyWith(color: AppColors.warning),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -458,8 +607,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
   // category, and date in a clean summary before "Add as Expense".
   // ─────────────────────────────────────────────────────────────────
   Widget _scannedResultCard() {
-    final e = _scanned!;
-    final c = _scannedCategory!;
+    final title = _scanTitle.isEmpty ? 'Scanned receipt' : _scanTitle;
+    final c = SampleData.categoryById(_scanCategoryId);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -502,7 +651,9 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Scan complete',
+                      _ocrFailed
+                          ? 'Scan finished — needs your input'
+                          : 'Scan complete',
                       style: TextStyles.caption(context, weight: FontWeight.w700)
                           .copyWith(color: AppColors.mint),
                     ),
@@ -521,7 +672,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           // Merchant row
           _resultRow(
             label: 'Merchant',
-            value: e.title,
+            value: title,
             trailing: Container(
               width: 36,
               height: 36,
@@ -557,7 +708,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                       .copyWith(color: Colors.white),
                 ),
                 Text(
-                  Formatters.money(e.amount),
+                  Formatters.money(_selectedAmount ?? 0),
                   style: TextStyles.money(context, size: 18, color: Colors.white)
                       .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
@@ -568,7 +719,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           // Date row
           _resultRow(
             label: 'Date',
-            value: Formatters.dateTime(e.date),
+            value: Formatters.dateTime(DateTime.now()),
           ),
         ],
       ),

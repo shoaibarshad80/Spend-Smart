@@ -24,6 +24,10 @@
 
   <title>SpendSmart — Student Expense Tracker</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- OCR engine (Tesseract.js) for live bill scanning on web. The
+       worker and language data download lazily on first scan. -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
