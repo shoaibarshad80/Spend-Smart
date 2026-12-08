@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_back_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/security_dialog.dart';
@@ -78,7 +79,9 @@ class MoreScreen extends StatelessWidget {
         title: const Text('More'),
         // More is a bottom-nav tab (root route) — no back arrow (it was a
         // dead affordance that silently did nothing).
-        automaticallyImplyLeading: false,
+        // UPDATED for design consistency: same AppBackButton as the
+        // other tabs — as a root tab it restarts on Home.
+        leading: const AppBackButton(),
       ),
       body: SafeArea(
         bottom: false,

@@ -204,8 +204,10 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        // Same back arrow as every other screen (was a close "X" —
+        // unified for design consistency).
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: const Text(AppStrings.voiceEntry),

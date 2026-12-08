@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/app_back_button.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
@@ -195,19 +196,16 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     final filtered = _applyFilters(all);
     final grouped = _groupByDate(filtered);
     final monthTotal = expenses.totalSpent;
-    final canPop = ModalRoute.of(context)?.canPop ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Transactions'),
         // Transactions is a bottom-nav tab — no back arrow (it was a dead
         // affordance that did nothing when tapped as a tab).
-        leading: canPop
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
+        // UPDATED for design consistency: the same AppBackButton used on
+        // Analytics now sits here too — as a tab it restarts on Home
+        // instead of doing nothing.
+        leading: const AppBackButton(),
         // Trailing: compact item count badge
         actions: [
           Padding(
