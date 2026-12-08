@@ -118,6 +118,23 @@ class AppStrings {
   static const String voiceResultTitle = 'Did we hear this correctly?';
   static const String voiceUse = 'Use This';
   static const String voiceTryAgain = 'Try Again';
+
+  // Voice entry — real speech recognition states
+  static const String voiceHint = 'Say something like "I spent 320 on lunch"';
+  static const String voiceListeningHint =
+      'Speak now — mention the amount and what it was for';
+  static const String voiceStatusLive = 'Listening live';
+  static const String voiceStop = 'Stop';
+  static const String voiceRetryTitle = "Let's try that again";
+  static const String voiceNoSpeech =
+      'No speech detected — tap the mic and speak clearly';
+  static const String voiceMicDenied =
+      'Microphone access was blocked — allow it in your browser or system settings, then try again';
+  static const String voiceUnsupported =
+      'Speech recognition is not available here — try Chrome or the mobile app, or add the expense manually';
+  static const String voiceNoAmount =
+      'We heard you, but no amount came through — try saying "I spent 320 on lunch"';
+  static const String voiceEnterManually = 'Enter manually instead';
   static const String selectCategoryTitle = 'Select a Category';
 
   // Budgets
