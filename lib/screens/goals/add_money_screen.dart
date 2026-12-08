@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/services/savings_ledger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
@@ -10,6 +11,8 @@ import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/success_overlay.dart';
 import '../../core/widgets/confetti_burst.dart';
 import '../../models/goal.dart';
+import '../../models/expense.dart';
+import '../../providers/expense_provider.dart';
 import '../../providers/goal_provider.dart';
 
 class AddMoneyScreen extends StatefulWidget {
@@ -41,7 +44,21 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
     final v = double.parse(_amountCtrl.text.trim());
     final provider = context.read<GoalProvider>();
     final wasComplete = (provider.byId(widget.goalId)?.isComplete ?? false);
+    // NEW: capture the pre-contribution goal + providers so the UNDO
+    // action works even after this screen is popped.
+    final goalBefore = provider.byId(widget.goalId);
+    final expenseProv = context.read<ExpenseProvider>();
     final newSaved = provider.addToGoal(widget.goalId, v);
+    // NEW: record the transfer in the ledger — the amount leaves the
+    // spendable budget and appears in the transaction history.
+    Expense? ledgerEntry;
+    if (goalBefore != null) {
+      ledgerEntry = recordGoalContribution(
+        expenseProvider: expenseProv,
+        goal: goalBefore,
+        amount: v,
+      );
+    }
     final isNowComplete = newSaved >= (provider.byId(widget.goalId)?.targetAmount ?? 0);
     setState(() => _saving = false);
     if (!mounted) return;
@@ -56,6 +73,31 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
       icon: Icons.check_rounded,
     );
     if (!mounted) return;
+    // NEW: 5-second UNDO window — deletes the ledger entry and
+    // restores the goal. Uses providers captured BEFORE the pop, so
+    // the closure stays valid after this screen is gone.
+    if (ledgerEntry != null && goalBefore != null) {
+      final entryRef = ledgerEntry;
+      final goalRef = goalBefore;
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(
+              '${AppStrings.moneyAdded} · deducted from budget'),
+          duration: const Duration(seconds: 5),
+          behavior: SnackBarBehavior.floating,
+          action: SnackBarAction(
+            label: 'UNDO',
+            textColor: AppColors.primaryIndigo,
+            onPressed: () => undoGoalContribution(
+              expenseProvider: expenseProv,
+              goalProvider: provider,
+              expense: entryRef,
+              goalBefore: goalRef,
+            ),
+          ),
+        ));
+    }
     if (Navigator.of(context).canPop()) Navigator.of(context).maybePop();
   }
 

@@ -40,6 +40,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     'Entertainment',
     'Internet',
     'Shopping',
+    // NEW: contributions to savings goals are recorded as 'savings'
+    // expenses — they get their own filter chip.
+    'Savings',
     AppStrings.others,
   ];
 
@@ -51,6 +54,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     'entertainment': 'Entertainment',
     'internet': 'Internet',
     'shopping': 'Shopping',
+    'savings': 'Savings',
     'others': AppStrings.others,
   };
 
@@ -63,6 +67,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     'Entertainment': 'entertainment',
     'Internet': 'internet',
     'Shopping': 'shopping',
+    'Savings': 'savings',
     AppStrings.others: 'others',
   };
 

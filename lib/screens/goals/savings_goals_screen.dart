@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/motion/haptics.dart';
+import '../../core/services/savings_ledger.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
@@ -14,6 +15,8 @@ import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/premium_motion.dart';
 import '../../core/widgets/staggered_entrance.dart';
 import '../../models/goal.dart';
+import '../../models/expense.dart';
+import '../../providers/expense_provider.dart';
 import '../../providers/goal_provider.dart';
 import 'create_goal_screen.dart';
 import 'goal_details_screen.dart';
@@ -22,6 +25,9 @@ import 'goal_details_screen.dart';
 void _showAddMoneySheet(BuildContext context, String goalId, String goalName) {
   final amountCtrl = TextEditingController();
   final provider = context.read<GoalProvider>();
+  // NEW: ledger bridge — contributions are recorded as 'Savings'
+  // expenses so they deduct from the budget and show in history.
+  final expenseProv = context.read<ExpenseProvider>();
   final goal = provider.byId(goalId);
   final wasComplete = goal?.isComplete ?? false;
   final oldPct = goal?.progressPercent ?? 0;
@@ -107,7 +113,20 @@ void _showAddMoneySheet(BuildContext context, String goalId, String goalName) {
                   setSheetState(() => invalid = true); // silent no-op → visible error
                   return;
                 }
+                // NEW: capture the pre-contribution goal so the UNDO
+                // action can restore the exact previous savedAmount.
+                final goalBefore = provider.byId(goalId);
                 provider.addToGoal(goalId, v);
+                // NEW: record the transfer in the ledger — the amount
+                // leaves the spendable budget and shows in history.
+                Expense? ledgerEntry;
+                if (goalBefore != null) {
+                  ledgerEntry = recordGoalContribution(
+                    expenseProvider: expenseProv,
+                    goal: goalBefore,
+                    amount: v,
+                  );
+                }
                 final updatedGoal = provider.byId(goalId);
                 final newPct = updatedGoal?.progressPercent ?? 0;
                 final isNowComplete = updatedGoal?.isComplete ?? false;
@@ -120,8 +139,28 @@ void _showAddMoneySheet(BuildContext context, String goalId, String goalName) {
                 if (crossed || (!wasComplete && isNowComplete)) {
                   ConfettiBurst.show(context);
                 }
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Added ${Formatters.money(v)} to $goalName')));
+                // UPDATED: snackbar now stays 5 seconds and carries an
+                // UNDO action — it deletes the ledger entry and
+                // restores the goal to its pre-contribution amount.
+                final messenger = ScaffoldMessenger.of(context);
+                messenger.clearSnackBars();
+                messenger.showSnackBar(SnackBar(
+                  content: Text('Added ${Formatters.money(v)} to $goalName · deducted from budget'),
+                  duration: const Duration(seconds: 5),
+                  behavior: SnackBarBehavior.floating,
+                  action: (ledgerEntry != null && goalBefore != null)
+                      ? SnackBarAction(
+                          label: 'UNDO',
+                          textColor: AppColors.primaryIndigo,
+                          onPressed: () => undoGoalContribution(
+                            expenseProvider: expenseProv,
+                            goalProvider: provider,
+                            expense: ledgerEntry!,
+                            goalBefore: goalBefore,
+                          ),
+                        )
+                      : null,
+                ));
               },
             ),
             const SizedBox(height: 8),

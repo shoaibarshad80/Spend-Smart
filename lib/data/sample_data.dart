@@ -26,6 +26,8 @@ class SampleData {
 
   // ============================================================
   // CATEGORIES (8 — IDs stable)
+  // UPDATED: now 9 — 'savings' joined for goal-contribution records
+  // (IDs stay stable; existing ids untouched).
   // ============================================================
   static const List<Category> categories = [
     Category(id: 'food', name: 'Food & Dining', icon: Icons.restaurant_rounded, color: AppColors.catFood),
@@ -35,6 +37,11 @@ class SampleData {
     Category(id: 'bills', name: 'Bills', icon: Icons.receipt_long_rounded, color: AppColors.catBills),
     Category(id: 'internet', name: 'Internet', icon: Icons.wifi_rounded, color: AppColors.catInternet),
     Category(id: 'shopping', name: 'Shopping', icon: Icons.shopping_bag_rounded, color: AppColors.catShopping),
+    // UPDATED: 'savings' category added — goal contributions are recorded
+    // with it so they show in history and deduct from the budget (see
+    // core/services/savings_ledger.dart). Placed BEFORE 'others' so the
+    // unknown-id fallback (categories.last) still lands on Others.
+    Category(id: 'savings', name: 'Savings', icon: Icons.savings_rounded, color: AppColors.mint),
     Category(id: 'others', name: 'Others', icon: Icons.category_rounded, color: AppColors.catOthers),
   ];
 
