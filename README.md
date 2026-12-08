@@ -15,7 +15,9 @@ A premium student expense-tracking Flutter app — **frontend only**. All data i
 - **Income Manager (2 tabs)** — Job Income planner that calibrates the monthly budget from a fixed salary, plus Other Earnings for ad-hoc income entries.
 - **Lend & Borrow** — friend-to-friend money ledger: gave / took / net summary, outstanding vs settled tabs, settle + delete actions, add-entry sheet.
 - **SplitSmart Bill** — split bills & tips with friends, shareable bill summary.
-- **Expenses (6 screens)** — add expense, simulated voice entry, transactions list with search + filter chips, expense details, edit, category selection grid.
+- **Expenses (6 screens)** — add expense, transactions list with search + filter chips, expense details, edit, category selection grid.
+- **Voice Entry (real)** — speech recognition via `speech_to_text` (Web Speech API on web, native engine on Android/iOS). The transcript is parsed into amount + category + title and always shown for confirmation before the expense form opens.
+- **Bill Scan (real OCR)** — live camera scan, take photo, or gallery pick; OCR runs through a platform-adaptive engine (Google ML Kit on mobile, Tesseract.js on web) and returns ranked amount candidates — the user picks one (or types an amount) and reviews merchant/category before saving, so a misread bill can never record a wrong expense.
 - **Budgets (2 screens)** — overview with per-category mini bars, edit budget.
 - **Analytics** — Daily / Weekly / Monthly segmented filter, donut chart, monthly bar chart, average daily spend, highest spending day.
 - **Goals (4 screens)** — savings goals list, create, details with hero animation + completion state, add money with quick chips.
@@ -42,6 +44,9 @@ Total: **35+ screens** following the spec exactly.
 - `shared_preferences` — theme preference, first-launch flag, notification prefs, currency
 - `intl` — currency + date formatting
 - `supabase_flutter` (>=2.18.3) — optional cloud backend, see the **Supabase** section below
+- `speech_to_text` (>=7.5.0) — real voice entry (web + mobile speech recognizers)
+- `camera` (>=0.12.2) — in-app live camera preview for bill scanning
+- `google_mlkit_text_recognition` (>=1.0.3) — on-device OCR on Android/iOS (web uses Tesseract.js from CDN, see `web/index.html`)
 
 Only allowed packages are used; no extra dependencies that break web/emulator preview.
 
