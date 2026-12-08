@@ -10,6 +10,7 @@ import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/animated_money.dart';
+import '../../core/widgets/app_back_button.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/screen_entrance.dart';
@@ -45,12 +46,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         // Analytics is a bottom-nav tab — there is nothing to pop to, so a
         // back arrow here was a dead affordance. Only show it when the
         // screen was pushed on top of something (e.g. from More).
-        leading: ModalRoute.of(context)?.canPop ?? false
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => Navigator.of(context).maybePop(),
-              )
-            : null,
+        // UPDATED per user request: the arrow is ALWAYS visible now —
+        // as a tab it restarts the shell on Home (see AppBackButton),
+        // so the design stays consistent with every other screen.
+        leading: const AppBackButton(),
       ),
       body: SafeArea(
         // Pull-to-refresh — manually refresh the analytics data.
