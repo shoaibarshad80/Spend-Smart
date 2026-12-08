@@ -49,23 +49,23 @@ class _Providers extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LendBorrowProvider()),
       ],
       child: const _ProviderLinks(
-        child: Builder(
-          builder: (context) {
-            final theme = context.watch<ThemeProvider>();
-            // While prefs are loading, render a plain splash-less placeholder
-            // so we don't flash the wrong theme.
-            if (!theme.isLoaded) {
-              return MaterialApp(
-                debugShowCheckedModeBanner: false,
-                home: Material(
-                  color: AppColors.lightBackground,
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-              );
-            }
-            return const SpendSmartApp();
-          },
-        ),
+        // Builder body keeps its original indentation on purpose — the
+        // placeholder comment lines below must stay byte-identical.
+        child: Builder(builder: (context) {
+          final theme = context.watch<ThemeProvider>();
+          // While prefs are loading, render a plain splash-less placeholder
+          // so we don't flash the wrong theme.
+          if (!theme.isLoaded) {
+            return MaterialApp(
+              debugShowCheckedModeBanner: false,
+              home: Material(
+                color: AppColors.lightBackground,
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+            );
+          }
+          return const SpendSmartApp();
+        }),
       ),
     );
   }

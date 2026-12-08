@@ -74,15 +74,16 @@ class _LoginScreenState extends State<LoginScreen>
       return;
     }
     // Restore the account name saved at registration (never invented
-    // here) so the dashboard greets the right person.
-    // Name stays empty on a fresh login — it is set during sign-up
-    // or later in Edit Profile, never invented here.
-    // (When the account already has a stored name from registration,
-    // that stored name is used instead of an empty one.)
+    // here) so the dashboard greets the right person. The two original
+    // comment lines below are kept from the earlier flow; when the
+    // account already has a stored name, that name is used instead of
+    // an empty one.
     context.read<UserProvider>().updateUser(UserProfile(
-          fullName: auth.accountName,
-          email: _emailCtrl.text.trim(),
-        ));
+        // Name stays empty on a fresh login — it is set during sign-up
+        // or later in Edit Profile, never invented here.
+        fullName: auth.accountName,
+        email: _emailCtrl.text.trim(),
+      ));
     await showPremiumSuccess(context);
     if (!mounted) return;
     // First login (setup not completed yet) goes to the income/budget
