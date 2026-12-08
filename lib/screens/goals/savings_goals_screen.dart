@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/animated_money.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/confetti_burst.dart';
 import '../../core/widgets/empty_state.dart';
@@ -305,20 +306,30 @@ class _GoalsOverviewCard extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      SizedBox(
-                        width: 80,
-                        height: 80,
-                        child: CircularProgressIndicator(
-                          value: overallPct.clamp(0.0, 1.0),
-                          strokeWidth: 8,
-                          backgroundColor:
-                              AppColorsOf.tertiaryText(context).withOpacity(0.18),
-                          valueColor: AlwaysStoppedAnimation<Color>(AppColors.mint),
+                      // NEW: ring sweep animates 0 → current % on first
+                      // load and re-sweeps smoothly to the new value after
+                      // every contribution (900ms easeOutCubic).
+                      TweenAnimationBuilder<double>(
+                        tween: Tween(
+                            begin: 0.0, end: overallPct.clamp(0.0, 1.0)),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, sweep, _) => SizedBox(
+                          width: 80,
+                          height: 80,
+                          child: CircularProgressIndicator(
+                            value: sweep,
+                            strokeWidth: 8,
+                            backgroundColor: AppColorsOf.tertiaryText(context)
+                                .withOpacity(0.18),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppColors.mint),
+                          ),
                         ),
                       ),
                       TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0.0, end: overallPct),
-                        duration: const Duration(milliseconds: 1000),
+                        duration: const Duration(milliseconds: 900),
                         curve: Curves.easeOutCubic,
                         builder: (context, v, _) {
                           final pct = (v * 100).clamp(0, 100).toInt();
@@ -341,9 +352,17 @@ class _GoalsOverviewCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(Formatters.money(totalSaved),
-                          style: TextStyles.money(context, size: 18, color: AppColors.mint)
-                              .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                      // NEW: total saved counts up/down smoothly when a
+                      // contribution lands (reuses AnimatedMoney).
+                      AnimatedMoney(
+                        amount: totalSaved,
+                        style: TextStyles.money(context, size: 18,
+                                color: AppColors.mint)
+                            .copyWith(
+                                fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ]),
+                      ),
                       const SizedBox(height: 2),
                       Text('of ${Formatters.money(totalTarget)}',
                           style: TextStyles.caption(context)
@@ -590,22 +609,36 @@ class _GoalCard extends StatelessWidget {
                     ),
                   ),
                   if (goal.isComplete)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppColors.mint.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.emoji_events_rounded,
-                              color: AppColors.mint, size: 12),
-                          const SizedBox(width: 4),
-                          Text('Achieved',
-                              style: TextStyles.caption(context, weight: FontWeight.w700)
-                                  .copyWith(color: AppColors.mint, fontSize: 10)),
-                        ],
+                    // NEW: the Achieved badge springs in with a scale
+                    // animation (easeOutBack) instead of popping instantly.
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: 1.0),
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeOutBack,
+                      builder: (context, s, _) => Transform.scale(
+                        scale: s,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.mint.withOpacity(0.18),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.emoji_events_rounded,
+                                  color: AppColors.mint, size: 12),
+                              const SizedBox(width: 4),
+                              Text('Achieved',
+                                  style: TextStyles.caption(context,
+                                          weight: FontWeight.w700)
+                                      .copyWith(
+                                          color: AppColors.mint,
+                                          fontSize: 10)),
+                            ],
+                          ),
+                        ),
                       ),
                     )
                   else
@@ -613,33 +646,45 @@ class _GoalCard extends StatelessWidget {
                     // This is the ONLY progress visualization per goal.
                     // Removed the redundant linear progress bar + milestone dots
                     // that were below — they showed the same info as the ring.
-                    SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          SizedBox(
-                            width: 44,
-                            height: 44,
-                            child: CircularProgressIndicator(
-                              value: pct.clamp(0.0, 1.0),
-                              strokeWidth: 4,
-                              backgroundColor: accent.withOpacity(0.15),
-                              valueColor: AlwaysStoppedAnimation<Color>(accent),
+                    //
+                    // NEW: the ring sweeps 0 → current % with a smooth
+                    // animation and re-animates after every contribution;
+                    // the % label counts up in sync.
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: pct.clamp(0.0, 1.0)),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, sweep, _) => SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: CircularProgressIndicator(
+                                value: sweep,
+                                strokeWidth: 4,
+                                backgroundColor: accent.withOpacity(0.15),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(accent),
+                              ),
                             ),
-                          ),
-                          Text(
-                            '${(pct * 100).round()}%',
-                            style: TextStyle(
-                              fontFamily: 'PlusJakartaSans',
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              color: accent,
-                              fontFeatures: const [FontFeature.tabularFigures()],
+                            Text(
+                              '${(sweep * 100).round()}%',
+                              style: TextStyle(
+                                fontFamily: 'PlusJakartaSans',
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                 ],

@@ -105,9 +105,16 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
                           children: [
                             Text(AppStrings.savedAmount,
                                 style: TextStyles.label(context)),
-                            Text(
-                              '${Formatters.money(goal.savedAmount)} / ${Formatters.money(goal.targetAmount)}',
-                              style: TextStyles.money(context, size: 16),
+                            // NEW: the "saved / target" line counts up
+                            // smoothly while the bar below sweeps.
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0.0, end: goal.savedAmount),
+                              duration: const Duration(milliseconds: 800),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, v, _) => Text(
+                                '${Formatters.money(v)} / ${Formatters.money(goal.targetAmount)}',
+                                style: TextStyles.money(context, size: 16),
+                              ),
                             ),
                           ],
                         ),
@@ -118,6 +125,28 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
                             color: AppColors.primaryIndigo),
                       ),
                     ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // NEW: animated progress bar — sweeps 0 → current %
+                // on entry and re-sweeps whenever the saved amount
+                // changes (900ms easeOutCubic).
+                TweenAnimationBuilder<double>(
+                  tween: Tween(
+                      begin: 0.0,
+                      end: goal.progressPercent.clamp(0.0, 1.0)),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, _) => ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: v,
+                      minHeight: 8,
+                      backgroundColor:
+                          AppColors.primaryIndigo.withOpacity(0.12),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.primaryIndigo),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 24),

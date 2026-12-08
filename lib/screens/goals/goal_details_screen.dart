@@ -107,10 +107,18 @@ class GoalDetailsScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      '${(pct * 100).toInt()}% complete',
-                      style: TextStyles.caption(context, weight: FontWeight.w700)
-                          .copyWith(color: Colors.white),
+                    // NEW: % counts up 0 → current progress with an
+                    // easeOutCubic sweep, in sync with the bar above.
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.0, end: pct),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, v, _) => Text(
+                        '${(v * 100).toInt()}% complete',
+                        style: TextStyles.caption(context,
+                                weight: FontWeight.w700)
+                            .copyWith(color: Colors.white),
+                      ),
                     ),
                   ],
                 ),
