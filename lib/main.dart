@@ -12,6 +12,7 @@ import 'providers/language_provider.dart';
 import 'providers/lend_borrow_provider.dart';
 import 'providers/notif_prefs_provider.dart';
 import 'providers/notification_provider.dart';
+import 'providers/savings_provider.dart';
 import 'providers/theme_provider.dart';
 import 'providers/user_provider.dart';
 
@@ -38,6 +39,7 @@ class _Providers extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => BudgetProvider()),
         ChangeNotifierProvider(create: (_) => GoalProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => SavingsProvider()),
         ChangeNotifierProvider(create: (_) => NotifPrefsProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),

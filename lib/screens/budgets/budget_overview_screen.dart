@@ -13,6 +13,7 @@ import '../../data/sample_data.dart';
 import '../../models/category.dart';
 import '../../providers/budget_provider.dart';
 import '../../providers/expense_provider.dart';
+import '../../providers/savings_provider.dart';
 import 'edit_budget_screen.dart';
 
 class BudgetOverviewScreen extends StatelessWidget {
@@ -22,6 +23,7 @@ class BudgetOverviewScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final budget = context.watch<BudgetProvider>().budget;
     final expenses = context.watch<ExpenseProvider>();
+    final savings = context.watch<SavingsProvider>();
     final spent = expenses.totalSpent;
     final remaining = budget.monthlyLimit - spent;
     final percent = budget.monthlyLimit == 0
@@ -133,6 +135,54 @@ class BudgetOverviewScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 16),
+
+            // ═══ MONTHLY SAVINGS PLAN (added per user request) ═══
+            // Shows the amount the user sets aside each month. The plan
+            // amount is deducted from the monthly budget automatically
+            // (see BudgetProvider.autoAdjust) — so what is spendable is
+            // income − savings, and this card makes that visible.
+            if (savings.enabled)
+              GlassCard(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.mint.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(Icons.savings_rounded,
+                          color: AppColors.mint, size: 18),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Monthly savings',
+                              style: TextStyles.body(context,
+                                  weight: FontWeight.w600)),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Set aside before your budget',
+                            style: TextStyles.caption(context).copyWith(
+                                color: AppColorsOf.secondaryText(context)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Text(
+                      Formatters.money(savings.monthlyAmount),
+                      style: TextStyles.body(context, weight: FontWeight.w700)
+                          .copyWith(color: AppColors.mint),
+                    ),
+                  ],
+                ),
+              ),
             const SizedBox(height: 28),
             SectionHeader(title: AppStrings.perCategory),
             const SizedBox(height: 12),
