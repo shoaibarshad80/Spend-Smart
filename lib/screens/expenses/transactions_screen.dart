@@ -7,7 +7,6 @@ import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_back_button.dart';
-import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/staggered_entrance.dart';
@@ -359,6 +358,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             // Discoverability aid for the swipe gestures on each row:
             // swipe left deletes (with a 5s undo snackbar), swipe right
             // opens the edit screen. Tap still expands the inline buttons.
+            //
+            // UPDATED: swiping the row (EITHER direction) now opens one
+            // action sheet with three options — Delete / Edit / Cancel —
+            // and a plain tap opens the details page. No more tap-menu.
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
               child: Row(
@@ -368,7 +371,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       size: 14, color: AppColorsOf.tertiaryText(context)),
                   const SizedBox(width: 4),
                   Text(
-                    'Swipe left to delete · right to edit',
+                    'Swipe for actions · tap for details',
                     style: TextStyles.caption(context).copyWith(
                         fontSize: 10,
                         color: AppColorsOf.tertiaryText(context)),
@@ -384,6 +387,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             // swipe right to edit, swipe left to delete — kept behind a
             // confirm dialog + undo snackbar so a stray swipe never
             // loses data.
+            //
+            // UPDATED: tap-to-expand is retired. Swiping the row (either
+            // direction) opens the 3-option action sheet (Delete / Edit /
+            // Cancel) and a plain tap opens the details screen. Deleting
+            // from the sheet still fires the 5-second undo snackbar so a
+            // stray swipe never loses data.
             Expanded(
               child: filtered.isEmpty
                   ? EmptyState(
@@ -461,62 +470,58 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                               'tx-${group.value[i].id}'),
                                           direction:
                                               DismissDirection.horizontal,
-                                          // Swipe RIGHT → Edit (indigo). The
-                                          // row itself never dismisses; it
-                                          // just opens the edit screen.
+                                          // UPDATED: both swipe directions
+                                          // open the SAME action sheet —
+                                          // three options: Delete / Edit /
+                                          // Cancel. The row only leaves the
+                                          // list when Delete is picked
+                                          // (which still fires the 5s undo
+                                          // snackbar); Edit pushes the edit
+                                          // screen and Cancel snaps back.
                                           background: _swipeBackground(
                                             context,
                                             color: AppColors.primaryIndigo,
-                                            icon: Icons.edit_outlined,
-                                            label: 'Edit',
+                                            icon: Icons.more_horiz_rounded,
+                                            label: 'Options',
                                             alignment: MainAxisAlignment.start,
                                           ),
-                                          // Swipe LEFT → Delete (red).
                                           secondaryBackground: _swipeBackground(
                                             context,
-                                            color: AppColors.danger,
-                                            icon: Icons.delete_outline_rounded,
-                                            label: 'Delete',
+                                            color: AppColors.primaryIndigo,
+                                            icon: Icons.more_horiz_rounded,
+                                            label: 'Options',
                                             alignment: MainAxisAlignment.end,
                                           ),
                                           confirmDismiss: (direction) async {
-                                            if (direction ==
-                                                DismissDirection.startToEnd) {
-                                              Haptics.selection();
-                                              Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      EditExpenseScreen(
-                                                          expenseId: group
-                                                              .value[i].id),
-                                                ),
-                                              );
-                                              return false; // keep the row
-                                            }
-                                            Haptics.heavy();
-                                            final expense = group.value[i];
-                                            final ok = await ConfirmDialog.show(
-                                              context,
-                                              title: 'Delete expense?',
-                                              body:
-                                                  'Delete "${expense.title}" (${Formatters.money(expense.amount)})? '
-                                                  'This can be undone via the snackbar.',
-                                              confirmLabel: 'Delete',
-                                              danger: true,
-                                              icon: Icons
-                                                  .delete_outline_rounded,
-                                            );
-                                            if (ok == true) {
-                                              _deleteExpense(expense);
-                                              return true;
+                                            Haptics.selection();
+                                            final action =
+                                                await _showRowActionSheet(
+                                                    context, group.value[i]);
+                                            if (!context.mounted) return false;
+                                            switch (action) {
+                                              case _RowAction.delete:
+                                                Haptics.heavy();
+                                                _deleteExpense(group.value[i]);
+                                                return true;
+                                              case _RowAction.edit:
+                                                Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        EditExpenseScreen(
+                                                            expenseId: group
+                                                                .value[i].id),
+                                                  ),
+                                                );
+                                                return false; // keep the row
+                                              case _RowAction.cancel:
+                                                return false; // keep the row
                                             }
                                             return false;
                                           },
-                                          child: _ExpandableTransactionTile(
+                                          child: _TransactionTile(
                                             expense: group.value[i],
                                             category: SampleData.categoryById(
                                                 group.value[i].categoryId),
-                                            onDelete: _deleteExpense,
                                           ),
                                         ),
                                       ),
@@ -555,46 +560,152 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 // This replaces the SwipeToRevealActions pattern which was not
 // discoverable — the user didn't know they could swipe. Tapping is
 // the natural interaction.
+//
+// UPDATED (Tabussam): the tap-to-expand menu is retired. Actions now
+// live behind the SWIPE gesture — either direction opens the 3-option
+// sheet (Delete / Edit / Cancel, see _showRowActionSheet) — and a
+// plain tap opens the expense details screen. The widget is renamed
+// _TransactionTile and simplified back to a stateless row.
 // ═══════════════════════════════════════════════════════════════════
-class _ExpandableTransactionTile extends StatefulWidget {
-  final Expense expense;
-  final Category category;
-  final void Function(Expense expense) onDelete;
 
-  const _ExpandableTransactionTile({
-    required this.expense,
-    required this.category,
-    required this.onDelete,
-  });
+// ═══════════════════════════════════════════════════════════════════
+// _RowAction + _showRowActionSheet — the three swipe options.
+//
+// Swiping a row in ANY direction opens this sheet. Delete removes the
+// expense (the 5-second UNDO snackbar is the safety net), Edit pushes
+// the edit screen, Cancel snaps the row back untouched. Nothing is
+// ever lost by an accidental swipe.
+// ═══════════════════════════════════════════════════════════════════
+enum _RowAction { delete, edit, cancel }
 
-  @override
-  State<_ExpandableTransactionTile> createState() =>
-      _ExpandableTransactionTileState();
+Future<_RowAction?> _showRowActionSheet(
+    BuildContext context, Expense expense) {
+  return showModalBottomSheet<_RowAction>(
+    context: context,
+    backgroundColor: AppColorsOf.card(context),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Drag handle
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppColorsOf.tertiaryText(sheetContext)
+                      .withOpacity(0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            // Expense summary header
+            Text(
+              '${expense.title} · -${Formatters.money(expense.amount)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style:
+                  TextStyles.body(sheetContext, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            // ── Option 1: Edit ──
+            _sheetAction(
+              sheetContext,
+              icon: Icons.edit_outlined,
+              label: 'Edit',
+              color: AppColors.primaryIndigo,
+              onTap: () => Navigator.pop(sheetContext, _RowAction.edit),
+            ),
+            const SizedBox(height: 8),
+            // ── Option 2: Delete ──
+            _sheetAction(
+              sheetContext,
+              icon: Icons.delete_outline_rounded,
+              label: 'Delete',
+              color: AppColors.danger,
+              onTap: () => Navigator.pop(sheetContext, _RowAction.delete),
+            ),
+            const SizedBox(height: 8),
+            // ── Option 3: Cancel ──
+            _sheetAction(
+              sheetContext,
+              icon: Icons.close_rounded,
+              label: 'Cancel',
+              color: AppColorsOf.secondaryText(sheetContext),
+              onTap: () => Navigator.pop(sheetContext, _RowAction.cancel),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
-class _ExpandableTransactionTileState
-    extends State<_ExpandableTransactionTile> {
-  bool _isExpanded = false;
+/// One rounded row inside the swipe action sheet.
+Widget _sheetAction(
+  BuildContext context, {
+  required IconData icon,
+  required String label,
+  required Color color,
+  required VoidCallback onTap,
+}) {
+  return Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        Haptics.selection();
+        onTap();
+      },
+      child: Container(
+        // 48px+ rows keep the three options near the 44px tap minimum.
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.08),
+          border: Border.all(color: color.withOpacity(0.20), width: 1),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 12),
+            Text(
+              label,
+              style: TextStyles.body(context, weight: FontWeight.w700)
+                  .copyWith(color: color),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
-  void _toggle() {
+class _TransactionTile extends StatelessWidget {
+  final Expense expense;
+  final Category category;
+
+  const _TransactionTile({
+    required this.expense,
+    required this.category,
+  });
+
+  void _openDetails(BuildContext context) {
     Haptics.selection();
-    setState(() => _isExpanded = !_isExpanded);
-  }
-
-  Future<void> _confirmDelete() async {
-    final ok = await ConfirmDialog.show(
-      context,
-      title: 'Delete expense?',
-      body:
-          'Delete "${widget.expense.title}" (${Formatters.money(widget.expense.amount)})? '
-          'This can be undone via the snackbar.',
-      confirmLabel: 'Delete',
-      danger: true,
-      icon: Icons.delete_outline_rounded,
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ExpenseDetailsScreen(expenseId: expense.id),
+      ),
     );
-    if (ok == true) {
-      widget.onDelete(widget.expense);
-    }
   }
 
   @override
@@ -603,190 +714,77 @@ class _ExpandableTransactionTileState
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: _toggle,
-        child: Column(
-          children: [
-            // ─── Tile content (always visible) ───
-            Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  // Category icon
-                  Hero(
-                    tag: 'expense-icon-${widget.expense.id}',
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color:
-                            widget.category.color.withOpacity(0.14),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(widget.category.icon,
-                          color: widget.category.color, size: 20),
-                    ),
+        onTap: () => _openDetails(context),
+        // ─── Tile content (always visible) ───
+        child: Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              // Category icon
+              Hero(
+                tag: 'expense-icon-${expense.id}',
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: category.color.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  const SizedBox(width: 10),
-                  // Title + date
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.expense.title,
-                          style: TextStyles.body(context,
-                              weight: FontWeight.w600),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          Formatters.relativeDateTime(
-                              widget.expense.date),
-                          style: TextStyles.caption(context)
-                              .copyWith(fontSize: 10),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Amount (red with - prefix)
-                  Flexible(
-                    child: Text(
-                      '-${Formatters.money(widget.expense.amount)}',
+                  alignment: Alignment.center,
+                  child: Icon(category.icon,
+                      color: category.color, size: 20),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Title + date
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      expense.title,
+                      style: TextStyles.body(context,
+                          weight: FontWeight.w600),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyles.body(context, weight: FontWeight.w700)
-                          .copyWith(
-                        color: AppColors.danger,
-                        fontFeatures: const [
-                          FontFeature.tabularFigures()
-                        ],
-                      ),
                     ),
-                  ),
-                  // Expand/collapse chevron
-                  const SizedBox(width: 4),
-                  AnimatedRotation(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    turns: _isExpanded ? 0.5 : 0,
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      size: 18,
-                      color: AppColorsOf.tertiaryText(context),
+                    const SizedBox(height: 2),
+                    Text(
+                      Formatters.relativeDateTime(expense.date),
+                      style: TextStyles.caption(context)
+                          .copyWith(fontSize: 10),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
-              ),
-            ),
-            // ─── Expanded action buttons (animated) ───
-            AnimatedCrossCross(
-              show: _isExpanded,
-              child: _buildActionButtons(context),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─── Action buttons row (Edit + Delete) ───
-  Widget _buildActionButtons(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(left: 12, right: 12, bottom: 10),
-      child: Column(
-        children: [
-          Divider(
-            height: 1,
-            color: AppColorsOf.divider(context),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              // ── Edit button ──
-              Expanded(
-                child: _inlineActionButton(
-                  icon: Icons.edit_outlined,
-                  label: 'Edit',
-                  color: AppColors.primaryIndigo,
-                  onTap: () {
-                    Haptics.selection();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) =>
-                            EditExpenseScreen(expenseId: widget.expense.id),
-                      ),
-                    );
-                  },
+                  ],
                 ),
               ),
               const SizedBox(width: 8),
-              // ── Delete button ──
-              Expanded(
-                child: _inlineActionButton(
-                  icon: Icons.delete_outline_rounded,
-                  label: 'Delete',
-                  color: AppColors.danger,
-                  onTap: _confirmDelete,
+              // Amount (red with - prefix)
+              Flexible(
+                child: Text(
+                  '-${Formatters.money(expense.amount)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyles.body(context, weight: FontWeight.w700)
+                      .copyWith(
+                    color: AppColors.danger,
+                    fontFeatures: const [
+                      FontFeature.tabularFigures()
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              // ── View Details button ──
-              Expanded(
-                child: _inlineActionButton(
-                  icon: Icons.visibility_outlined,
-                  label: 'Details',
-                  color: AppColors.blue,
-                  onTap: () {
-                    Haptics.selection();
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ExpenseDetailsScreen(
-                            expenseId: widget.expense.id),
-                      ),
-                    );
-                  },
-                ),
+              // Chevron — tap opens the details screen
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: AppColorsOf.tertiaryText(context),
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _inlineActionButton({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        // Taller rows keep Edit/Delete/Details near the 44px tap minimum.
-        padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          border: Border.all(color: color.withOpacity(0.20), width: 1),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyles.caption(context, weight: FontWeight.w700)
-                  .copyWith(color: color),
-            ),
-          ],
         ),
       ),
     );
@@ -796,6 +794,9 @@ class _ExpandableTransactionTileState
 // ═══════════════════════════════════════════════════════════════════
 // AnimatedCrossCross — smoothly shows/hides a child widget with a
 // crossfade + height animation. Used by _ExpandableTransactionTile.
+//
+// No longer referenced after the swipe-action-sheet rework, but kept
+// for reference (and possible reuse) — history is never deleted.
 // ═══════════════════════════════════════════════════════════════════
 class AnimatedCrossCross extends StatelessWidget {
   final bool show;
