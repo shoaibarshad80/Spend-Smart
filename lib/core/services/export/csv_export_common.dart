@@ -1,6 +1,6 @@
-import '../../models/expense.dart';
-import '../../models/income_entry.dart';
 import '../../../data/sample_data.dart';
+import '../../../models/expense.dart';
+import '../../../models/income_entry.dart';
 
 /// Result of a CSV export attempt, shown to the user in a snackbar.
 class CsvExportResult {
