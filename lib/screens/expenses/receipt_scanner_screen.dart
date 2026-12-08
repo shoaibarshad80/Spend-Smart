@@ -273,38 +273,57 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               const SizedBox(height: 16),
 
               // ── Source buttons (always visible until scan completes) ──
+              // NOW exactly two primary options (added per user request):
+              // Upload (gallery / files) and Live Camera Scan — shown as
+              // large responsive cards. The older "Take Photo" capture
+              // stays reachable as a compact link below so its code path
+              // is not lost.
               if (!_ocrRan && !_scanning) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: _sourceButton(
-                        icon: Icons.photo_library_rounded,
-                        label: _imageBytes == null
-                            ? 'Pick from Gallery'
-                            : 'Pick another',
-                        color: AppColors.primaryIndigo,
-                        onTap: _pickFromGallery,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _sourceButton(
-                        icon: Icons.camera_alt_rounded,
-                        label: _imageBytes == null
-                            ? 'Take Photo'
-                            : 'Retake',
-                        color: AppColors.primaryPurple,
-                        onTap: _takePhoto,
-                      ),
-                    ),
-                  ],
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final upload = _optionCard(
+                      icon: Icons.upload_file_rounded,
+                      title: _imageBytes == null
+                          ? 'Upload Receipt'
+                          : 'Upload another',
+                      subtitle: 'Pick an image from your gallery',
+                      color: AppColors.primaryIndigo,
+                      onTap: _pickFromGallery,
+                    );
+                    final live = _optionCard(
+                      icon: Icons.videocam_rounded,
+                      title: 'Live Camera Scan',
+                      subtitle: 'Point at the bill and capture',
+                      color: AppColors.mint,
+                      onTap: _scanLive,
+                    );
+                    // Wide enough → side by side; narrow → stacked.
+                    final wide = box.maxWidth >= 380;
+                    return wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: upload),
+                              const SizedBox(width: 12),
+                              Expanded(child: live),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              upload,
+                              const SizedBox(height: 12),
+                              live,
+                            ],
+                          );
+                  },
                 ),
                 const SizedBox(height: 12),
                 _sourceButton(
-                  icon: Icons.center_focus_weak_rounded,
-                  label: 'Live Camera Scan',
-                  color: AppColors.mint,
-                  onTap: _scanLive,
+                  icon: Icons.camera_alt_rounded,
+                  label: _imageBytes == null ? 'Take Photo' : 'Retake',
+                  color: AppColors.primaryPurple,
+                  onTap: _takePhoto,
                 ),
               ],
 
@@ -553,6 +572,72 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────────────────────────────
+  // Option card — one of the two big scan entry points (Upload /
+  // Live Camera). Larger than the compact source button so the
+  // primary choice reads instantly, with icon tile + title + hint.
+  // ─────────────────────────────────────────────────────────────────
+  Widget _optionCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: color.withOpacity(0.08),
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          Haptics.selection();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            border: Border.all(color: color.withOpacity(0.35)),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyles.body(context,
+                            weight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyles.caption(context).copyWith(
+                          color: AppColorsOf.tertiaryText(context)),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: color, size: 20),
+            ],
+          ),
+        ),
       ),
     );
   }
