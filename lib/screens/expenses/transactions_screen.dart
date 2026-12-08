@@ -131,6 +131,37 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   double _dayTotal(List<Expense> expenses) =>
       expenses.fold(0.0, (s, e) => s + e.amount);
 
+  /// Rounded action backdrop revealed behind a row while it is swiped.
+  /// [alignment] start = edit (icon on the left), end = delete (icon on
+  /// the right). Rounded corners keep the backdrop inside the card.
+  Widget _swipeBackground(
+    BuildContext context, {
+    required Color color,
+    required IconData icon,
+    required String label,
+    required MainAxisAlignment alignment,
+  }) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        color: color.withOpacity(0.12),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisAlignment: alignment,
+          children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyles.caption(context, weight: FontWeight.w700)
+                  .copyWith(color: color),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _deleteExpense(Expense expense) {
     final prov = context.read<ExpenseProvider>();
     final deleted = expense;
@@ -324,9 +355,35 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
             ),
             const SizedBox(height: 6),
+            // ═══ SWIPE HINT ═══
+            // Discoverability aid for the swipe gestures on each row:
+            // swipe left deletes (with a 5s undo snackbar), swipe right
+            // opens the edit screen. Tap still expands the inline buttons.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 2),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.swipe_left_rounded,
+                      size: 14, color: AppColorsOf.tertiaryText(context)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Swipe left to delete · right to edit',
+                    style: TextStyles.caption(context).copyWith(
+                        fontSize: 10,
+                        color: AppColorsOf.tertiaryText(context)),
+                  ),
+                ],
+              ),
+            ),
             // ═══ TRANSACTION LIST ═══
             // Each tile is now TAP-TO-EXPAND — tap to reveal Delete + Edit
             // buttons inline. Much more discoverable than swipe.
+            //
+            // On top of that every row is also swipeable (added later):
+            // swipe right to edit, swipe left to delete — kept behind a
+            // confirm dialog + undo snackbar so a stray swipe never
+            // loses data.
             Expanded(
               child: filtered.isEmpty
                   ? EmptyState(
@@ -397,11 +454,70 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                         i++) ...[
                                       StaggeredEntrance(
                                         index: i,
-                                        child: _ExpandableTransactionTile(
-                                          expense: group.value[i],
-                                          category: SampleData.categoryById(
-                                              group.value[i].categoryId),
-                                          onDelete: _deleteExpense,
+                                        child: Dismissible(
+                                          // Stable per-expense key so the
+                                          // swipe state survives rebuilds.
+                                          key: ValueKey(
+                                              'tx-${group.value[i].id}'),
+                                          direction:
+                                              DismissDirection.horizontal,
+                                          // Swipe RIGHT → Edit (indigo). The
+                                          // row itself never dismisses; it
+                                          // just opens the edit screen.
+                                          background: _swipeBackground(
+                                            context,
+                                            color: AppColors.primaryIndigo,
+                                            icon: Icons.edit_outlined,
+                                            label: 'Edit',
+                                            alignment: MainAxisAlignment.start,
+                                          ),
+                                          // Swipe LEFT → Delete (red).
+                                          secondaryBackground: _swipeBackground(
+                                            context,
+                                            color: AppColors.danger,
+                                            icon: Icons.delete_outline_rounded,
+                                            label: 'Delete',
+                                            alignment: MainAxisAlignment.end,
+                                          ),
+                                          confirmDismiss: (direction) async {
+                                            if (direction ==
+                                                DismissDirection.startToEnd) {
+                                              Haptics.selection();
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      EditExpenseScreen(
+                                                          expenseId: group
+                                                              .value[i].id),
+                                                ),
+                                              );
+                                              return false; // keep the row
+                                            }
+                                            Haptics.heavy();
+                                            final expense = group.value[i];
+                                            final ok = await ConfirmDialog.show(
+                                              context,
+                                              title: 'Delete expense?',
+                                              body:
+                                                  'Delete "${expense.title}" (${Formatters.money(expense.amount)})? '
+                                                  'This can be undone via the snackbar.',
+                                              confirmLabel: 'Delete',
+                                              danger: true,
+                                              icon: Icons
+                                                  .delete_outline_rounded,
+                                            );
+                                            if (ok == true) {
+                                              _deleteExpense(expense);
+                                              return true;
+                                            }
+                                            return false;
+                                          },
+                                          child: _ExpandableTransactionTile(
+                                            expense: group.value[i],
+                                            category: SampleData.categoryById(
+                                                group.value[i].categoryId),
+                                            onDelete: _deleteExpense,
+                                          ),
                                         ),
                                       ),
                                       if (i !=
