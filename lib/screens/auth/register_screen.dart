@@ -8,6 +8,7 @@ import '../../core/theme/text_styles.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/premium_motion.dart';
 import '../../models/user_profile.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
 import '../dashboard/main_shell.dart';
 import 'login_screen.dart';
@@ -99,9 +100,24 @@ class _RegisterScreenState extends State<RegisterScreen>
       return;
     }
     setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
+    // Real local registration — the AuthProvider rejects duplicate
+    // emails and stores a salted password hash in preferences.
+    final error = await context.read<AuthProvider>().register(
+          name: _nameCtrl.text.trim(),
+          email: _emailCtrl.text.trim(),
+          password: _pwdCtrl.text,
+        );
     if (!mounted) return;
-    setState(() => _loading = false);
+    if (error != null) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(error),
+          behavior: SnackBarBehavior.floating,
+        ));
+      return;
+    }
     context.read<UserProvider>().updateUser(UserProfile(
           fullName: _nameCtrl.text.trim(),
           email: _emailCtrl.text.trim(),

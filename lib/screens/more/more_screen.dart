@@ -12,6 +12,7 @@ import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/security_dialog.dart';
 import '../../core/widgets/staggered_entrance.dart';
 import '../../providers/budget_provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/expense_provider.dart';
 import '../../providers/income_provider.dart';
@@ -294,6 +295,10 @@ class MoreScreen extends StatelessWidget {
               );
               if (ok == true && context.mounted) {
                 Haptics.heavy();
+                // Clear the auth session too, not just the profile —
+                // otherwise the splash gate would log the user back in
+                // on the next launch.
+                context.read<AuthProvider>().logout();
                 context.read<UserProvider>().logout();
                 if (!context.mounted) return;
                 Navigator.of(context).pushAndRemoveUntil(

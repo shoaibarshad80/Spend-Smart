@@ -7,6 +7,7 @@ import '../../core/motion/app_logo.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
+import '../../providers/auth_provider.dart';
 import '../onboarding/onboarding_screen.dart';
 import '../dashboard/main_shell.dart';
 import '../auth/login_screen.dart';
@@ -60,7 +61,15 @@ class _SplashScreenState extends State<SplashScreen>
     } else if (auth == 'forgot') {
       _goTo((context) => const ForgotPasswordScreen());
     } else if (seen) {
-      _goTo((context) => const MainShell());
+      // Session gate — with an open session the user lands straight on
+      // the dashboard; otherwise the flow starts at the Login screen
+      // (login → register → dashboard), as requested.
+      final session = prefs.getString(AuthProvider.sessionKey);
+      if (session != null) {
+        _goTo((context) => const MainShell());
+      } else {
+        _goTo((context) => const LoginScreen());
+      }
     } else {
       _goTo((context) => const OnboardingScreen());
     }

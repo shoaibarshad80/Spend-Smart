@@ -8,6 +8,7 @@ import '../../core/theme/text_styles.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/premium_motion.dart';
 import '../../models/user_profile.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
 import '../dashboard/main_shell.dart';
 import 'register_screen.dart';
@@ -52,15 +53,31 @@ class _LoginScreenState extends State<LoginScreen>
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
+    // Real local authentication — accounts come from the AuthProvider
+    // store (created on the Register screen). A returned error is shown
+    // as a snackbar and the form stays open for retry.
+    final auth = context.read<AuthProvider>();
+    final error = await auth.login(
+      email: _emailCtrl.text.trim(),
+      password: _pwdCtrl.text,
+    );
     if (!mounted) return;
-    setState(() => _loading = false);
+    if (error != null) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(error),
+          behavior: SnackBarBehavior.floating,
+        ));
+      return;
+    }
+    // Restore the account name saved at registration (never invented
+    // here) so the dashboard greets the right person.
     context.read<UserProvider>().updateUser(UserProfile(
-        // Name stays empty on a fresh login — it is set during sign-up
-        // or later in Edit Profile, never invented here.
-        fullName: '',
-        email: _emailCtrl.text.trim(),
-      ));
+          fullName: auth.accountName,
+          email: _emailCtrl.text.trim(),
+        ));
     await showPremiumSuccess(context);
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

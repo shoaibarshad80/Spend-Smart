@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'app.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/app_colors.dart';
+import 'providers/auth_provider.dart';
 import 'providers/budget_provider.dart';
 import 'providers/currency_provider.dart';
 import 'providers/expense_provider.dart';
@@ -40,6 +41,7 @@ class _Providers extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => GoalProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => SavingsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => NotifPrefsProvider()),
         ChangeNotifierProvider(create: (_) => UserProvider()),
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
