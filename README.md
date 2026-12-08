@@ -1,5 +1,7 @@
 # SpendSmart
 
+![Language](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white) ![Platform](https://img.shields.io/badge/platform-Mobile_·_Android_&_iOS-24292F?logo=project&logoColor=white) [![Live Demo](https://img.shields.io/badge/Live_Demo-visit-2EA44F?logo=vercel&logoColor=white)](https://shoaibarshad80.github.io/Spend-Smart/) ![Stars](https://img.shields.io/github/stars/shoaibarshad80/Spend-Smart?style=social) ![Last%20Commit](https://img.shields.io/github/last-commit/shoaibarshad80/Spend-Smart/main?label=last%20commit)
+
 A premium student expense-tracking Flutter app — **frontend only**. All data is local sample data managed with Provider. Built as a Mobile Application Development university project.
 
 **Live demo:** [shoaibarshad80.github.io/Spend-Smart](https://shoaibarshad80.github.io/Spend-Smart/) — deployed automatically to GitHub Pages on every push to `main`.
@@ -206,3 +208,9 @@ To change the default currency / theme / notification toggles, edit the SharedPr
 - Search + filters + analytics period filters work
 - Theme choice persists after restart; first-launch flag works
 - Central FAB opens Add Expense; bottom nav never overlaps content
+
+---
+
+⭐ **Found this project useful? Give it a star — it really helps!**
+
+Connect: [GitHub](https://github.com/shoaibarshad80) · [Portfolio](https://shoaibarshad-seven.vercel.app) · [LinkedIn](https://linkedin.com/in/shoaib-arshad-24200339b)
