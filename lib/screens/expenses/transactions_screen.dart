@@ -499,9 +499,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                           ),
                                           confirmDismiss: (direction) async {
                                             Haptics.selection();
+                                            // null = sheet dismissed by
+                                            // tapping outside — treated
+                                            // exactly like Cancel.
                                             final action =
                                                 await _showRowActionSheet(
-                                                    context, group.value[i]);
+                                                    context,
+                                                    group.value[i]) ??
+                                                _RowAction.cancel;
                                             if (!context.mounted) return false;
                                             switch (action) {
                                               case _RowAction.delete:
@@ -521,7 +526,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                                               case _RowAction.cancel:
                                                 return false; // keep the row
                                             }
-                                            return false;
                                           },
                                           child: _TransactionTile(
                                             expense: group.value[i],
