@@ -19,27 +19,11 @@ class IncomeProvider extends ChangeNotifier {
   static const _kJobIncome = 'income_job_monthly';
   static const _kEarnings = 'income_other_entries';
 
-  double _jobIncome = SampleData.user.monthlyIncome;
-  List<IncomeEntry> _earnings = [
-    IncomeEntry(
-      id: 'inc-sample-1',
-      source: 'Freelance project',
-      amount: 15000,
-      date: DateTime.now().subtract(const Duration(days: 3)),
-    ),
-    IncomeEntry(
-      id: 'inc-sample-2',
-      source: 'Birthday gift',
-      amount: 5000,
-      date: DateTime.now().subtract(const Duration(days: 10)),
-    ),
-    IncomeEntry(
-      id: 'inc-sample-3',
-      source: 'Cashback reward',
-      amount: 1200,
-      date: DateTime.now().subtract(const Duration(days: 15)),
-    ),
-  ];
+  double _jobIncome = SampleData.user.monthlyIncome; // blank user → 0
+  // Starts empty on purpose — no mock earnings. Earnings come from the
+  // Supabase `income_entries` table when configured, otherwise from
+  // what the user records (also cached in SharedPreferences).
+  List<IncomeEntry> _earnings = [];
 
   IncomeProvider() {
     // Prefer cloud data when Supabase is configured; otherwise keep the
