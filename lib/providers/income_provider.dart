@@ -6,7 +6,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/services/supabase_service.dart';
 import '../data/repositories/income_repository.dart';
-import '../data/sample_data.dart';
 import '../models/income_entry.dart';
 
 /// Tracks both income kinds:
@@ -19,7 +18,9 @@ class IncomeProvider extends ChangeNotifier {
   static const _kJobIncome = 'income_job_monthly';
   static const _kEarnings = 'income_other_entries';
 
-  double _jobIncome = SampleData.user.monthlyIncome; // blank user → 0
+  // No mock income — the job salary starts at 0 and is set by the user
+  // in the first-run setup (or the Income screen / Supabase sync).
+  double _jobIncome = 0;
   // Starts empty on purpose — no mock earnings. Earnings come from the
   // Supabase `income_entries` table when configured, otherwise from
   // what the user records (also cached in SharedPreferences).

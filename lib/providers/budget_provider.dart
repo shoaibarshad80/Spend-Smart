@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/budget.dart';
-import '../data/sample_data.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/budget_repository.dart';
 
@@ -16,7 +15,10 @@ class BudgetProvider extends ChangeNotifier {
     _listenRemote();
   }
 
-  Budget _budget = SampleData.budget;
+  // No mock budget: the limit starts at 0 and is set by the user in the
+  // first-run setup (income − savings, or a fixed amount). Until then
+  // every screen shows its empty/zero state.
+  Budget _budget = const Budget(monthlyLimit: 0);
 
   /// Auto-budget mode (default ON): the monthly limit is recomputed as
   /// "income − savings" every time income or the savings plan changes,

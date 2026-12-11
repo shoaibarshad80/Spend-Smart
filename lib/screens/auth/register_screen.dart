@@ -11,7 +11,7 @@ import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
 import '../dashboard/main_shell.dart';
-import '../onboarding/setup_screen.dart';
+import '../onboarding/onboarding_screen.dart';
 import 'login_screen.dart';
 import 'shared_auth_components.dart';
 
@@ -101,8 +101,8 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   /// Completes the OAuth return: when the browser hands the session
   /// back, AuthProvider publishes the signed-in state. New Google
-  /// accounts always go through the income/budget setup screen first —
-  /// the same rule as [_register].
+  /// accounts see the tutorial first, then the income/budget setup —
+  /// the same flow as [_register].
   void _onAuthChanged() {
     if (!_awaitingOAuth || _handedOff || !mounted) return;
     final auth = context.read<AuthProvider>();
@@ -116,7 +116,8 @@ class _RegisterScreenState extends State<RegisterScreen>
     showPremiumSuccess(context).then((_) {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const SetupScreen()),
+        MaterialPageRoute(
+            builder: (_) => const OnboardingScreen(setupAfter: true)),
         (_) => false,
       );
     });
@@ -174,10 +175,12 @@ class _RegisterScreenState extends State<RegisterScreen>
         ));
     await showPremiumSuccess(context);
     if (!mounted) return;
-    // New accounts always go through the income/budget setup screen
-    // before the dashboard — the very first thing the app asks for.
+    // New accounts: register → tutorial → income/budget setup →
+    // dashboard. The setup is the very first thing the app asks for
+    // after the slides, and the splash gate re-checks it on relaunch.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const SetupScreen()),
+      MaterialPageRoute(
+          builder: (_) => const OnboardingScreen(setupAfter: true)),
       (_) => false,
     );
   }

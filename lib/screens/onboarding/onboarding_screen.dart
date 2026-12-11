@@ -7,9 +7,14 @@ import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/primary_button.dart';
 import '../auth/login_screen.dart';
+import '../onboarding/setup_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  /// When true (fresh registration), finishing the tutorial continues
+  /// to the income/budget setup screen; otherwise the new user is sent
+  /// to the Login screen.
+  final bool setupAfter;
+  const OnboardingScreen({super.key, this.setupAfter = false});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -44,10 +49,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(AppConstants.keyFirstLaunch, true);
     if (!mounted) return;
-    // Onboarding now hands over to the Login screen — the full flow is
-    // onboarding → login/register → dashboard (not straight to the app).
+    // Flow: register → tutorial (here) → income/budget setup → dashboard
+    // for brand-new accounts; the tutorial alone hands over to Login
+    // when it is ever shown without a registration before it.
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
+      MaterialPageRoute(
+        builder: (_) =>
+            widget.setupAfter ? const SetupScreen() : const LoginScreen(),
+      ),
     );
   }
 

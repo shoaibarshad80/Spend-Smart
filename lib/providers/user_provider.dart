@@ -5,10 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/profile_repository.dart';
 import '../models/user_profile.dart';
-import '../data/sample_data.dart';
 
 class UserProvider extends ChangeNotifier {
-  UserProfile _user = SampleData.user;
+  /// Blank starting profile — no mock user data anywhere. The real
+  /// profile is what the user registers/edits (or the Supabase
+  /// `profiles` row once configured).
+  static const _blankProfile = UserProfile(fullName: '', email: '');
+
+  UserProfile _user = _blankProfile;
   UserProfile get user => _user;
 
   // ---------- Supabase sync ----------
@@ -67,14 +71,14 @@ class UserProvider extends ChangeNotifier {
       if (name != null) {
         _user = UserProfile(
           fullName: name,
-          email: prefs.getString('user_email') ?? SampleData.user.email,
-          phone: prefs.getString('user_phone') ?? SampleData.user.phone,
-          memberTier: prefs.getString('user_memberTier') ?? SampleData.user.memberTier,
-          joinDate: prefs.getString('user_joinDate') ?? SampleData.user.joinDate,
-          monthlyIncome: prefs.getDouble('user_monthlyIncome') ?? SampleData.user.monthlyIncome,
-          occupation: prefs.getString('user_occupation') ?? SampleData.user.occupation,
-          streakDays: prefs.getInt('user_streakDays') ?? SampleData.user.streakDays,
-          healthScore: prefs.getInt('user_healthScore') ?? SampleData.user.healthScore,
+          email: prefs.getString('user_email') ?? _blankProfile.email,
+          phone: prefs.getString('user_phone') ?? _blankProfile.phone,
+          memberTier: prefs.getString('user_memberTier') ?? _blankProfile.memberTier,
+          joinDate: prefs.getString('user_joinDate') ?? _blankProfile.joinDate,
+          monthlyIncome: prefs.getDouble('user_monthlyIncome') ?? _blankProfile.monthlyIncome,
+          occupation: prefs.getString('user_occupation') ?? _blankProfile.occupation,
+          streakDays: prefs.getInt('user_streakDays') ?? _blankProfile.streakDays,
+          healthScore: prefs.getInt('user_healthScore') ?? _blankProfile.healthScore,
           biometricsEnabled: prefs.getBool('user_biometricsEnabled') ?? false,
           appLockEnabled: prefs.getBool('user_appLockEnabled') ?? false,
         );

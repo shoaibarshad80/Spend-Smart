@@ -6,6 +6,7 @@ import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/glass_card.dart';
+import '../../providers/budget_provider.dart';
 import '../../providers/expense_provider.dart';
 
 class SmartAdviceScreen extends StatelessWidget {
@@ -14,7 +15,8 @@ class SmartAdviceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final expenses = context.watch<ExpenseProvider>();
-    final adviceCards = _buildAdvice(expenses);
+    final budget = context.watch<BudgetProvider>();
+    final adviceCards = _buildAdvice(expenses, budget.monthlyLimit);
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.smartAdvice),
@@ -97,7 +99,8 @@ class SmartAdviceScreen extends StatelessWidget {
     );
   }
 
-  List<_AdviceCardData> _buildAdvice(ExpenseProvider expenses) {
+  List<_AdviceCardData> _buildAdvice(
+      ExpenseProvider expenses, double monthlyLimit) {
     final out = <_AdviceCardData>[];
 
     // 1. Top category advice
@@ -135,13 +138,18 @@ class SmartAdviceScreen extends StatelessWidget {
       ));
     }
 
-    // 3. Budget pacing
-    final pct = expenses.percentUsed;
-    final pacingMsg = pct < 0.5
-        ? 'Great pacing — you\'re well under budget. Daily average is ${Formatters.money(expenses.averageDailySpend)}.'
-        : pct < 0.8
-            ? 'You\'re at ${(pct * 100).toInt()}% of your budget. Keep daily spend under ${Formatters.money(expenses.averageDailySpend * 1.1)} to stay on track.'
-            : 'Warning: you\'ve used ${(pct * 100).toInt()}% of your budget. Consider pausing non-essential spending.';
+    // 3. Budget pacing — computed against the REAL budget limit
+    // (income − savings or the fixed amount the user set).
+    final pct = monthlyLimit > 0
+        ? (expenses.totalSpent / monthlyLimit).clamp(0.0, 1.5)
+        : 0.0;
+    final pacingMsg = monthlyLimit == 0
+        ? 'Set a budget first — your pacing advice appears once the app knows your monthly limit.'
+        : pct < 0.5
+            ? 'Great pacing — you\'re well under budget. Daily average is ${Formatters.money(expenses.averageDailySpend)}.'
+            : pct < 0.8
+                ? 'You\'re at ${(pct * 100).toInt()}% of your budget. Keep daily spend under ${Formatters.money(expenses.averageDailySpend * 1.1)} to stay on track.'
+                : 'Warning: you\'ve used ${(pct * 100).toInt()}% of your budget. Consider pausing non-essential spending.';
     out.add(_AdviceCardData(
       icon: Icons.speed_rounded,
       color: AppColors.primaryIndigo,
@@ -149,8 +157,8 @@ class SmartAdviceScreen extends StatelessWidget {
       body: pacingMsg,
     ));
 
-    // 4. Savings boost
-    final remaining = expenses.remaining;
+    // 4. Savings boost — money left out of the real monthly limit.
+    final remaining = monthlyLimit - expenses.totalSpent;
     out.add(_AdviceCardData(
       icon: Icons.savings_rounded,
       color: AppColors.mint,

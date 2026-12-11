@@ -12,7 +12,7 @@ typedef AppCategory = app_models.Category;
 /// Owns the expense list and all derived aggregations.
 /// Charts, dashboard and analytics read directly from this provider.
 class ExpenseProvider extends ChangeNotifier {
-  ExpenseProvider() : _expenses = List.of(SampleData.expenses) {
+  ExpenseProvider() : _expenses = <Expense>[] {
     _loadFromSupabase();
     _listenRemote();
   }
@@ -105,17 +105,10 @@ class ExpenseProvider extends ChangeNotifier {
   double get totalSpent =>
       _monthExpenses.fold(0.0, (s, e) => s + e.amount);
 
-  double get remaining {
-    // avoid circular dependency on BudgetProvider: read limit from SampleData
-    final limit = SampleData.budget.monthlyLimit;
-    return limit - totalSpent;
-  }
-
-  double get percentUsed {
-    final limit = SampleData.budget.monthlyLimit;
-    if (limit == 0) return 0;
-    return (totalSpent / limit).clamp(0.0, 1.5);
-  }
+  // NOTE: "remaining / percentUsed" moved to the screens that actually
+  // show them, computed against the REAL BudgetProvider limit (the old
+  // getters read the removed Rs. 25,000 mock budget — removed with the
+  // mock data). See smart_advice_screen.dart for the pattern.
 
   /// Map of categoryId -> total for current month.
   Map<String, double> get categoryTotals {

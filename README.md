@@ -178,18 +178,15 @@ Email + password auth works immediately after step 1 of the schema — no extra 
 
 ---
 
-## How to Change Sample Data
+## App Configuration (no mock data)
 
-Open `lib/data/sample_data.dart` and edit the constants. Every screen reads from this single source of truth.
+The app ships with **zero mock data**: expenses, savings goals, notifications, lend & borrow entries, income earnings, the user profile and the budget limit all start **empty** (or 0). Every screen already shows its empty state until the real user creates data — locally or through the Supabase cloud sync.
 
-> **Clean start (ready for testing):** the app no longer ships with mock records. Expenses, savings goals, notifications, lend & borrow entries, income earnings and the user profile all start **empty**, and every screen already shows its empty state until data exists — either added by the user or loaded from Supabase once configured. Two things intentionally stay as app *configuration* (not mock data): the 8 expense `categories` (the UI needs them to tag records) and the default monthly budget limit (Rs. 25,000, editable on the Budget screen, synced to the `budgets` table).
+**First-run flow:** the user registers first → the tutorial slides run → the setup screen asks for the **monthly income and savings/budget** → the dashboard. Nothing else is pre-filled.
 
-- **User** — change `SampleData.user` (full name + email).
-- **Budget** — change `SampleData.budget.monthlyLimit` (default Rs. 25,000).
-- **Categories** — edit `SampleData.categories` (id, name, icon, color). Each `Expense.categoryId` references these IDs.
-- **Sample expenses** — edit `SampleData.expenses`. Each entry has `id`, `title`, `amount`, `categoryId`, `date`, and optional `note`.
-- **Savings goals** — edit `SampleData.goals` (id, name, icon, target, saved, monthly, targetDate).
-- **Notifications** — edit `SampleData.notifications`.
+The only thing left in `lib/data/sample_data.dart` is app *configuration* the UI needs to tag records:
+
+- **Categories** — edit `SampleData.categories` (id, name, icon, color). Each `Expense.categoryId` references these IDs. Keep the IDs stable — records link to them.
 
 > Tip: keep the IDs stable across rebuilds — `Expense.categoryId` and `Goal.id` are how records are linked together.
 

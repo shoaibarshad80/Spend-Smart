@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/app_notification.dart';
-import '../data/sample_data.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/notification_repository.dart';
 
@@ -13,7 +12,9 @@ class NotificationProvider extends ChangeNotifier {
     _listenRemote();
   }
 
-  List<AppNotification> _items = List.of(SampleData.notifications);
+  // No mock notifications — the inbox starts empty and fills from app
+  // alerts (or the Supabase `notifications` table when configured).
+  List<AppNotification> _items = <AppNotification>[];
 
   List<AppNotification> get items => List.unmodifiable(_items);
 

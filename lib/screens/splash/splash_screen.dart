@@ -1,14 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/motion.dart';
 import '../../core/motion/app_logo.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../providers/auth_provider.dart';
-import '../onboarding/onboarding_screen.dart';
 import '../onboarding/setup_screen.dart';
 import '../dashboard/main_shell.dart';
 import '../auth/login_screen.dart';
@@ -52,7 +50,6 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 3000));
     if (!mounted) return;
     final prefs = await SharedPreferences.getInstance();
-    final seen = prefs.getBool(AppConstants.keyFirstLaunch) ?? false;
     final auth = Uri.base.queryParameters['auth'];
 
     if (auth == 'login') {
@@ -61,11 +58,12 @@ class _SplashScreenState extends State<SplashScreen>
       _goTo((context) => const RegisterScreen());
     } else if (auth == 'forgot') {
       _goTo((context) => const ForgotPasswordScreen());
-    } else if (seen) {
-      // Session gate — with an open session the user lands straight on
-      // the dashboard; otherwise the flow starts at the Login screen
-      // (login → register → dashboard), as requested. A session that
-      // never finished the income/budget setup is sent there first.
+    } else {
+      // Session gate — NO intro before auth any more: the user registers
+      // / logs in FIRST, and the tutorial runs right after registering
+      // (register → tutorial → income/budget setup → dashboard). An open
+      // session lands straight on the dashboard; one that never finished
+      // the setup is sent there first.
       final session = prefs.getString(AuthProvider.sessionKey);
       final setupDone = prefs.getBool(AuthProvider.setupDoneKey) ?? false;
       if (session == null) {
@@ -75,8 +73,6 @@ class _SplashScreenState extends State<SplashScreen>
       } else {
         _goTo((context) => const MainShell());
       }
-    } else {
-      _goTo((context) => const OnboardingScreen());
     }
   }
 

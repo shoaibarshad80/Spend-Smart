@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import '../models/goal.dart';
-import '../data/sample_data.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/goal_repository.dart';
 
@@ -12,7 +11,9 @@ class GoalProvider extends ChangeNotifier {
     _listenRemote();
   }
 
-  List<Goal> _goals = List.of(SampleData.goals);
+  // No mock goals — the list starts empty and fills from what the user
+  // creates (or the Supabase `goals` table when configured).
+  List<Goal> _goals = <Goal>[];
 
   List<Goal> get goals => List.unmodifiable(_goals);
 
