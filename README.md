@@ -155,7 +155,8 @@ The login and register screens already contain the button — it calls `signInWi
 
 1. **Google Cloud Console** — OAuth consent screen → External; then Credentials → OAuth client ID → *Web application* with redirect URI `https://uskiinirktgnwpjwsxnd.supabase.co/auth/v1/callback`. Copy the client ID + secret.
 2. **Supabase → Authentication → Sign In / Providers → Google** — enable and paste the client ID + secret.
-3. **Supabase → Authentication → URL Configuration → Redirect URLs** — add `https://shoaibarshad80.github.io/Spend-Smart/**` (web) and `io.supabase.spendsmart://login-callback` (Android deep link, intent filter already in `AndroidManifest.xml`).
+3. **Supabase → Authentication → URL Configuration → Site URL** — set it to `https://shoaibarshad80.github.io/Spend-Smart/`. ⚠️ New projects default to `http://localhost:3000` — if this is left untouched, Google sign-in completes but the browser is bounced back to localhost ("This site can't be reached — localhost refused to connect").
+4. **Supabase → Authentication → URL Configuration → Redirect URLs** — add `https://shoaibarshad80.github.io/Spend-Smart/**` (web) and `io.supabase.spendsmart://login-callback` (Android deep link, intent filter already in `AndroidManifest.xml`). Running the app locally? Also add `http://localhost:3000/**` (or the exact port `flutter run` prints) so the OAuth return is honored while testing.
 
 Email + password auth works immediately after step 1 of the schema — no extra provider setup. If the project requires email confirmation, register shows "confirm your email" and the user logs in after confirming.
 

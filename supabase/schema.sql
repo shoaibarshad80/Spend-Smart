@@ -191,8 +191,11 @@ do $$ begin alter publication supabase_realtime add table public.notifications; 
 --    3. Copy the Client ID and the Client Secret.
 -- B. Supabase Dashboard → Authentication → Sign In / Providers →
 --    Google → Enable → paste Client ID + Secret → Save.
--- C. Supabase → Authentication → URL Configuration → Redirect URLs,
---    add BOTH of:
+-- C. Supabase → Authentication → URL Configuration:
+--    • Site URL → https://shoaibarshad80.github.io/Spend-Smart/
+--      (new projects default to http://localhost:3000 — leaving it
+--      means Google sign-in ends on "localhost refused to connect")
+--    • Redirect URLs → add BOTH of:
 --         https://shoaibarshad80.github.io/Spend-Smart/**
 --         io.supabase.spendsmart://login-callback
 -- D. App side: nothing to configure — "Continue with Google" is
