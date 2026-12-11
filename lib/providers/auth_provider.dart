@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/services/supabase_service.dart';
 import '../core/utils/in_app_browser.dart';
+import '../data/repositories/profile_repository.dart';
+import '../models/user_profile.dart';
 
 /// Account store for the login → register → dashboard flow.
 ///
@@ -124,7 +126,16 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {
       // The in-memory session is still valid.
     }
-    if (changed) notifyListeners();
+    if (changed) {
+      // Google users get their profile row created on first sign-in so
+      // the account is visible in the database immediately (fire-and-
+      // forget; the SyncQueue retries when offline).
+      unawaited(ProfileRepository().save(UserProfile(
+        fullName: _cachedName,
+        email: email,
+      )));
+      notifyListeners();
+    }
   }
 
   /// Best-effort display name from the Supabase user record — the
@@ -149,6 +160,15 @@ class AuthProvider extends ChangeNotifier {
     }
     if (msg.contains('user already registered')) {
       return 'An account with this email already exists';
+    }
+    if (msg.contains('over_email_send_rate_limit') ||
+        msg.contains('email rate limit')) {
+      // Supabase's built-in email service allows only a couple of
+      // messages per hour on the free plan — repeated sign-ups exhaust
+      // it, and the window can be up to an hour, not a minute.
+      return 'Email limit reached — the free plan sends only a few '
+          'confirmation emails per hour. Use Continue with Google for '
+          'now, or try again later.';
     }
     if (msg.contains('rate limit')) {
       return 'Too many attempts — please wait a minute and try again';
@@ -210,6 +230,13 @@ class AuthProvider extends ChangeNotifier {
         _cloudAccount = true;
         _sessionEmail = key;
         _cachedName = name.trim();
+        // Create the profile row right away so the account shows up in
+        // the database on first sign-up (fire-and-forget; the SyncQueue
+        // retries if the network hiccups).
+        unawaited(ProfileRepository().save(UserProfile(
+          fullName: name.trim(),
+          email: key,
+        )));
         unawaited(_persistSession(key));
         notifyListeners();
         return null;

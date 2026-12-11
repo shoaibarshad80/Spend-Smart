@@ -191,6 +191,11 @@ do $$ begin alter publication supabase_realtime add table public.notifications; 
 --    3. Copy the Client ID and the Client Secret.
 -- B. Supabase Dashboard → Authentication → Sign In / Providers →
 --    Google → Enable → paste Client ID + Secret → Save.
+-- B2. Recommended: Authentication → Sign In / Providers → Email →
+--     turn OFF "Confirm email". The free plan's built-in email
+--     service allows only a couple of messages per hour — with
+--     confirmation ON, repeated sign-ups hit "email rate limit
+--     exceeded". With it OFF, sign-up returns a session instantly.
 -- C. Supabase → Authentication → URL Configuration:
 --    • Site URL → https://shoaibarshad80.github.io/Spend-Smart/
 --      (new projects default to http://localhost:3000 — leaving it

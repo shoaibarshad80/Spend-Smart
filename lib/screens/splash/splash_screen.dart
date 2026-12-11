@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/services/supabase_service.dart';
 import '../onboarding/setup_screen.dart';
 import '../dashboard/main_shell.dart';
 import '../auth/login_screen.dart';
@@ -64,9 +65,31 @@ class _SplashScreenState extends State<SplashScreen>
       // (register → tutorial → income/budget setup → dashboard). An open
       // session lands straight on the dashboard; one that never finished
       // the setup is sent there first.
-      final session = prefs.getString(AuthProvider.sessionKey);
+      //
+      // OAuth return: the browser reloads the whole app at .../?code=...
+      // and the automatic PKCE exchange is a network round trip. Waiting
+      // for it HERE — before reading the prefs gate — is what sends a
+      // Google-authenticated user to the dashboard instead of racing the
+      // exchange and dumping them on the login screen.
+      final client = SupabaseService.instance.client;
+      if (client != null &&
+          kIsWeb &&
+          Uri.base.queryParameters.containsKey('code')) {
+        final deadline =
+            DateTime.now().add(const Duration(milliseconds: 10000));
+        while (client.auth.currentSession == null &&
+            DateTime.now().isBefore(deadline)) {
+          await Future.delayed(const Duration(milliseconds: 250));
+          if (!mounted) return;
+        }
+      }
+      // The live Supabase session wins over the prefs mirror: the flag is
+      // written by the auth-state listener and can lag a few ms behind.
+      final cloudSession = client?.auth.currentSession != null;
+      final session = cloudSession ||
+          prefs.getString(AuthProvider.sessionKey) != null;
       final setupDone = prefs.getBool(AuthProvider.setupDoneKey) ?? false;
-      if (session == null) {
+      if (!session) {
         _goTo((context) => const LoginScreen());
       } else if (!setupDone) {
         _goTo((context) => const SetupScreen());

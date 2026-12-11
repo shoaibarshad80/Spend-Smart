@@ -158,7 +158,9 @@ The login and register screens already contain the button — it calls `signInWi
 3. **Supabase → Authentication → URL Configuration → Site URL** — set it to `https://shoaibarshad80.github.io/Spend-Smart/`. ⚠️ New projects default to `http://localhost:3000` — if this is left untouched, Google sign-in completes but the browser is bounced back to localhost ("This site can't be reached — localhost refused to connect").
 4. **Supabase → Authentication → URL Configuration → Redirect URLs** — add `https://shoaibarshad80.github.io/Spend-Smart/**` (web) and `io.supabase.spendsmart://login-callback` (Android deep link, intent filter already in `AndroidManifest.xml`). Running the app locally? Also add `http://localhost:3000/**` (or the exact port `flutter run` prints) so the OAuth return is honored while testing.
 
-Email + password auth works immediately after step 1 of the schema — no extra provider setup. If the project requires email confirmation, register shows "confirm your email" and the user logs in after confirming.
+Email + password auth works immediately after step 1 of the schema — no extra provider setup.
+
+**Recommended — turn off email confirmation:** Supabase → Authentication → Sign In / Providers → Email → switch **"Confirm email"** off. The free plan's built-in email service sends only a couple of messages per hour, so with confirmation ON, repeated sign-ups exhaust the quota and fail with "email rate limit exceeded" (shown in the app as "Email limit reached…"). With it off, email/password sign-up returns a session instantly and no email is sent at all.
 
 ### 4. Behaviour once configured
 
