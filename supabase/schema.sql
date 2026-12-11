@@ -1,20 +1,35 @@
 -- ============================================================
--- SpendSmart × Supabase schema
+-- SpendSmart × Supabase — SECURE PER-USER SCHEMA (v2)
 --
 -- Run this ONCE in the Supabase SQL Editor for your project:
--- Dashboard → SQL Editor → New query → paste all → Run.
+--   Dashboard → SQL Editor → New query → paste ALL → Run.
 --
--- Tables: profiles, expenses, budgets, goals, income_entries,
---         ledger_entries, notifications
+-- What you get
+--   7 tables: profiles · expenses · budgets · goals · income_entries
+--             · ledger_entries · notifications
 --
--- The app seeds nothing by itself: while a table is empty the app
--- keeps showing its built-in sample data; every add/edit/delete you
--- do in the app is mirrored to Supabase from then on.
+--   Every table carries a user_id column that is filled automatically
+--   with the signed-in user's id (auth.uid()), and Row Level Security
+--   policies so each account can only ever read and write ITS OWN rows.
+--   There is no demo/anon access any more: while nobody is signed in,
+--   the tables are invisible even to someone holding the publishable
+--   key. Data is created only by signed-in users (email + password, or
+--   Continue with Google).
+--
+-- Notes
+--   • This schema is fresh-project safe and re-runnable: tables use
+--     IF NOT EXISTS and policies are dropped before they are created.
+--   • If you previously ran the OLD demo schema (anon read/write),
+--     delete those tables first — the new shape adds user_id.
+--   • The app seeds nothing by itself: while a table is empty the app
+--     keeps its local state; every add/edit/delete in the app is
+--     mirrored to Supabase from then on, scoped to the signed-in user.
 -- ============================================================
 
--- ---------- profiles (single row, id = 'profile') ----------
+-- ---------- profiles (one row per user, id = 'profile') ----------
 create table if not exists public.profiles (
-  id text primary key,
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   full_name text not null default '',
   email text not null default '',
   phone text not null default '',
@@ -26,51 +41,61 @@ create table if not exists public.profiles (
   health_score int not null default 0,
   biometrics_enabled boolean not null default false,
   app_lock_enabled boolean not null default false,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (id, user_id)
 );
 
 -- ---------- expenses ----------
 create table if not exists public.expenses (
-  id text primary key,
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   title text not null,
   amount numeric not null,
   category_id text not null,
   date timestamptz not null,
   note text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  primary key (id, user_id)
 );
 
--- ---------- budgets (single row, id = 1) ----------
+-- ---------- budgets (one row per user, id = 1) ----------
 create table if not exists public.budgets (
-  id int primary key default 1,
-  monthly_limit numeric not null default 0
+  id int not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  monthly_limit numeric not null default 0,
+  primary key (id, user_id)
 );
 
 -- ---------- goals (icon_codepoint = IconData codepoint) ----------
 create table if not exists public.goals (
-  id text primary key,
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   name text not null,
   icon_codepoint bigint not null default 0,
   target_amount numeric not null default 0,
   saved_amount numeric not null default 0,
   monthly_saving numeric not null default 0,
   target_date timestamptz not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  primary key (id, user_id)
 );
 
 -- ---------- income_entries (job salary + one-off earnings) ----------
 create table if not exists public.income_entries (
-  id text primary key,
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   source text not null,
   amount numeric not null,
   date timestamptz not null,
   type text not null default 'other' check (type in ('job', 'other')),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  primary key (id, user_id)
 );
 
 -- ---------- ledger_entries (Lend & Borrow) ----------
 create table if not exists public.ledger_entries (
-  id text primary key,
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   person text not null,
   amount numeric not null,
   note text not null default '',
@@ -78,12 +103,14 @@ create table if not exists public.ledger_entries (
   direction text not null check (direction in ('given', 'taken')),
   settled boolean not null default false,
   settled_date timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  primary key (id, user_id)
 );
 
 -- ---------- notifications ----------
 create table if not exists public.notifications (
-  id text primary key,
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   type text not null,
   title text not null,
   body text not null default '',
@@ -91,19 +118,24 @@ create table if not exists public.notifications (
   icon_codepoint bigint not null default 0,
   color_value bigint not null default 4282339879,
   is_read boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  primary key (id, user_id)
 );
 
--- Helpful index for the month/week aggregations.
-create index if not exists expenses_date_idx on public.expenses (date desc);
+-- ---------- indexes (every query is per-user) ----------
+create index if not exists expenses_user_date_idx        on public.expenses        (user_id, date desc);
+create index if not exists goals_user_created_idx        on public.goals           (user_id, created_at);
+create index if not exists income_user_date_idx          on public.income_entries  (user_id, date desc);
+create index if not exists ledger_user_date_idx          on public.ledger_entries  (user_id, date desc);
+create index if not exists notifications_user_created_idx on public.notifications  (user_id, created_at desc);
 
 -- ============================================================
--- Row Level Security — DEMO MODE (anon read/write)
+-- Row Level Security — REAL MODE (per-user, no anon access)
 -- ------------------------------------------------------------
--- SpendSmart has no real auth yet, so every table is readable and
--- writable with the anon key. That is fine for a university demo,
--- but NOT for real user data: anyone who gets your anon key could
--- read or edit the rows. See the PRODUCTION MODE block below.
+-- user_id is defaulted server-side from the JWT, and every policy
+-- pins the row to auth.uid(). Two users of the app can never see or
+-- modify each other's records, and an anonymous request holding only
+-- the publishable key sees nothing at all.
 -- ============================================================
 alter table public.profiles        enable row level security;
 alter table public.expenses        enable row level security;
@@ -113,25 +145,66 @@ alter table public.income_entries  enable row level security;
 alter table public.ledger_entries  enable row level security;
 alter table public.notifications   enable row level security;
 
-create policy "demo access profiles"       on public.profiles        for all using (true) with check (true);
-create policy "demo access expenses"       on public.expenses        for all using (true) with check (true);
-create policy "demo access budgets"        on public.budgets         for all using (true) with check (true);
-create policy "demo access goals"          on public.goals           for all using (true) with check (true);
-create policy "demo access income_entries" on public.income_entries  for all using (true) with check (true);
-create policy "demo access ledger_entries" on public.ledger_entries  for all using (true) with check (true);
-create policy "demo access notifications"  on public.notifications   for all using (true) with check (true);
+drop policy if exists "own profiles rows"        on public.profiles;
+drop policy if exists "own expenses rows"        on public.expenses;
+drop policy if exists "own budgets rows"         on public.budgets;
+drop policy if exists "own goals rows"           on public.goals;
+drop policy if exists "own income_entries rows"  on public.income_entries;
+drop policy if exists "own ledger_entries rows"  on public.ledger_entries;
+drop policy if exists "own notifications rows"   on public.notifications;
+
+create policy "own profiles rows" on public.profiles
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own expenses rows" on public.expenses
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own budgets rows" on public.budgets
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own goals rows" on public.goals
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own income_entries rows" on public.income_entries
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own ledger_entries rows" on public.ledger_entries
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own notifications rows" on public.notifications
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ============================================================
--- PRODUCTION MODE (enable once real auth is added)
+-- Realtime — live multi-device sync (matches the app's channels)
+-- ============================================================
+do $$ begin alter publication supabase_realtime add table public.profiles;       exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.expenses;       exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.budgets;        exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.goals;          exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.income_entries; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.ledger_entries; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.notifications;  exception when duplicate_object then null; end $$;
+
+-- ============================================================
+-- CHECKLIST — Continue with Google
 -- ------------------------------------------------------------
--- 1. Add an owner column to every table, e.g.:
---      alter table public.expenses add column user_id uuid default auth.uid();
--- 2. Drop the demo policies above and create per-user ones, e.g.:
---      create policy "own expenses select" on public.expenses
---        for select using (auth.uid() = user_id);
---      create policy "own expenses write" on public.expenses
---        for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
---    (repeat per table)
--- 3. Wire Supabase Auth into the login/register screens so users
---    actually sign in and auth.uid() exists.
+-- A. Google Cloud Console (console.cloud.google.com):
+--    1. Create (or select) a project → APIs & Services → OAuth
+--       consent screen → External → app name + support email.
+--    2. Credentials → Create credentials → OAuth client ID →
+--       "Web application". Authorized redirect URI:
+--         https://uskiinirktgnwpjwsxnd.supabase.co/auth/v1/callback
+--    3. Copy the Client ID and the Client Secret.
+-- B. Supabase Dashboard → Authentication → Sign In / Providers →
+--    Google → Enable → paste Client ID + Secret → Save.
+-- C. Supabase → Authentication → URL Configuration → Redirect URLs,
+--    add BOTH of:
+--         https://shoaibarshad80.github.io/Spend-Smart/**
+--         io.supabase.spendsmart://login-callback
+-- D. App side: nothing to configure — "Continue with Google" is
+--    already wired in the login and register screens and reads the
+--    URL + publishable key from --dart-define / Actions secrets.
+--
+-- Keeping the keys safe (this repo contains NO real keys):
+--   • Locally: flutter run --dart-define=SUPABASE_URL=... \
+--                --dart-define=SUPABASE_ANON_KEY=...
+--     (the publishable key goes into SUPABASE_ANON_KEY — it is the
+--     public client key, but the repo still does not hardcode it)
+--   • CI: set SUPABASE_URL and SUPABASE_ANON_KEY as GitHub Actions
+--     repo secrets — .github/workflows/deploy.yml passes them to the
+--     build automatically.
 -- ============================================================

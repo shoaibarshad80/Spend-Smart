@@ -30,7 +30,14 @@ jobs:
         run: flutter pub get
 
       - name: Build web app for GitHub Pages
-        run: flutter build web --base-href "/Spend-Smart/" --release
+        # Supabase credentials come from repo secrets (Settings → Secrets
+        # and variables → Actions) — they are never committed to the repo.
+        # The publishable key is the public client key, but the URL/key
+        # pair is still injected at build time only.
+        run: >-
+          flutter build web --base-href "/Spend-Smart/" --release
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

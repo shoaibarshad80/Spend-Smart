@@ -32,6 +32,14 @@ class _LoginScreenState extends State<LoginScreen>
   final _pwdCtrl = TextEditingController();
   bool _loading = false;
   bool _rememberMe = true;
+  // Google sign-in state. On web the page redirects away to the Google
+  // account chooser; on Android/iOS the browser returns through the
+  // io.supabase.spendsmart://login-callback deep link and the provider
+  // publishes the session — [_onAuthChanged] then completes the hand-off
+  // exactly like a normal login.
+  bool _loadingGoogle = false;
+  bool _awaitingOAuth = false;
+  bool _handedOff = false;
   late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -41,14 +49,66 @@ class _LoginScreenState extends State<LoginScreen>
   void initState() {
     super.initState();
     _entrance.forward();
+    context.read<AuthProvider>().addListener(_onAuthChanged);
   }
 
   @override
   void dispose() {
+    context.read<AuthProvider>().removeListener(_onAuthChanged);
     _emailCtrl.dispose();
     _pwdCtrl.dispose();
     _entrance.dispose();
     super.dispose();
+  }
+
+  /// Completes the OAuth return: when the browser hands the session
+  /// back, AuthProvider publishes the signed-in state and we take the
+  /// same hand-off path as [_login]. Guarded by [_awaitingOAuth] so the
+  /// listener never races the email/password flow below.
+  void _onAuthChanged() {
+    if (!_awaitingOAuth || _handedOff || !mounted) return;
+    final auth = context.read<AuthProvider>();
+    if (!auth.isLoggedIn) return;
+    _awaitingOAuth = false;
+    _handedOff = true;
+    context.read<UserProvider>().updateUser(UserProfile(
+          fullName: auth.accountName,
+          email: auth.sessionEmail ?? '',
+        ));
+    showPremiumSuccess(context).then((_) {
+      if (!mounted) return;
+      // Same routing rule as a normal login: unfinished setup goes to
+      // the income/budget setup screen first.
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) =>
+              auth.isSetupDone ? const MainShell() : const SetupScreen(),
+        ),
+        (_) => false,
+      );
+    });
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_loadingGoogle || _handedOff) return;
+    setState(() => _loadingGoogle = true);
+    final error = await context.read<AuthProvider>().signInWithGoogle();
+    if (!mounted) return;
+    if (error != null) {
+      setState(() => _loadingGoogle = false);
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(error),
+          behavior: SnackBarBehavior.floating,
+        ));
+      return;
+    }
+    // The flow started: on web the page navigates away to Google; on
+    // Android/iOS the browser returns through the deep link and
+    // [_onAuthChanged] completes the hand-off.
+    _awaitingOAuth = true;
+    setState(() => _loadingGoogle = false);
   }
 
   Future<void> _login() async {
@@ -204,7 +264,7 @@ class _LoginScreenState extends State<LoginScreen>
                   label: 'Continue with Google',
                   icon: Icons.g_mobiledata_rounded,
                   iconColor: const Color(0xFFEA4335),
-                  onTap: () => _demoSnack('Google sign-in'),
+                  onTap: _signInWithGoogle,
                 ),
                 const SizedBox(height: AuthSpacing.sm),
                 AuthSocialButtonWide(

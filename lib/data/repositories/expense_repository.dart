@@ -12,14 +12,22 @@ class ExpenseRepository {
 
   SupabaseClient? get _client => SupabaseService.instance.client;
 
-  /// Loads all expenses, newest first. Empty list when not configured.
+  /// The signed-in user's id (null until someone logs in). Every row is
+  /// tagged with it and every query filters by it — the per-user RLS
+  /// policies in supabase/schema.sql enforce the same rule server-side.
+  String? get _uid => _client?.auth.currentUser?.id;
+
+  /// Loads all expenses, newest first. Empty list when not configured
+  /// or nobody is signed in.
   Future<List<Expense>> loadAll() async {
     final client = _client;
-    if (client == null) return const [];
+    final uid = _uid;
+    if (client == null || uid == null) return const [];
     try {
       final rows = await client
           .from(_table)
           .select()
+          .eq('user_id', uid)
           .order('date', ascending: false);
       return rows.map(_fromRow).toList();
     } catch (_) {
@@ -29,15 +37,17 @@ class ExpenseRepository {
 
   Future<void> upsert(Expense e) async {
     final client = _client;
+    final uid = _uid;
     if (client == null) {
       // Backend not reachable yet — remember the write for later.
-      SyncQueue.instance.enqueueUpsert(_table, _toRow(e));
+      SyncQueue.instance.enqueueUpsert(_table, _toRow(e, uid));
       return;
     }
+    if (uid == null) return; // signed out — nothing to sync to
     try {
-      await client.from(_table).upsert(_toRow(e));
+      await client.from(_table).upsert(_toRow(e, uid));
     } catch (_) {
-      SyncQueue.instance.enqueueUpsert(_table, _toRow(e));
+      SyncQueue.instance.enqueueUpsert(_table, _toRow(e, uid));
     }
   }
 
@@ -47,15 +57,18 @@ class ExpenseRepository {
       SyncQueue.instance.enqueueDelete(_table, id);
       return;
     }
+    final uid = _uid;
+    if (uid == null) return; // signed out — nothing to sync to
     try {
-      await client.from(_table).delete().eq('id', id);
+      await client.from(_table).delete().eq('id', id).eq('user_id', uid);
     } catch (_) {
       SyncQueue.instance.enqueueDelete(_table, id);
     }
   }
 
-  Map<String, dynamic> _toRow(Expense e) => {
+  Map<String, dynamic> _toRow(Expense e, String? uid) => {
     'id': e.id,
+    if (uid != null) 'user_id': uid,
     'title': e.title,
     'amount': e.amount,
     'category_id': e.categoryId,

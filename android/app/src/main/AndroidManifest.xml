@@ -28,6 +28,20 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Supabase OAuth return (Continue with Google): the browser
+                 hands control back to the app after the Google consent
+                 screen via this custom scheme deep link. The redirect URL
+                 io.supabase.spendsmart://login-callback must also be
+                 allow-listed in Supabase → Authentication → URL
+                 Configuration (see supabase/schema.sql checklist). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="io.supabase.spendsmart"
+                    android:host="login-callback"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

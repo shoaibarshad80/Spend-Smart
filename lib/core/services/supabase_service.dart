@@ -73,6 +73,11 @@ class SupabaseService {
 
   /// Subscribes to Postgres changes for every watched table and
   /// publishes the affected table name on [tableChanges].
+  /// Additionally, when a user signs in (or a stored session is
+  /// restored), every watched table name is emitted once: the providers
+  /// loaded their lists before anyone was signed in, and per-user Row
+  /// Level Security hid their rows until now — this nudges them to
+  /// reload the signed-in user's own data.
   /// Never throws — a broken realtime connection must not affect the
   /// app; repositories still sync on the next mutation.
   void _startRealtime() {
@@ -90,6 +95,19 @@ class SupabaseService {
         );
       }
       channel.subscribe();
+
+      // Sign-in nudge (see the doc comment above). Providers coalesce
+      // these events with a debounce, so the burst is a single reload.
+      client.auth.onAuthStateChange.listen((state) {
+        if (state.session == null) return;
+        if (state.event != AuthChangeEvent.signedIn &&
+            state.event != AuthChangeEvent.initialSession) {
+          return;
+        }
+        for (final table in _watchedTables) {
+          if (!_tableChanges.isClosed) _tableChanges.add(table);
+        }
+      });
     } catch (e) {
       debugPrint('Realtime unavailable, continuing without live sync: $e');
     }

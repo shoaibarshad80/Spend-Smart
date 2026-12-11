@@ -13,14 +13,22 @@ class GoalRepository {
 
   SupabaseClient? get _client => SupabaseService.instance.client;
 
-  /// Loads all goals, oldest insert first (stable list order).
+  /// The signed-in user's id (null until someone logs in). Every row is
+  /// tagged with it and every query filters by it — the per-user RLS
+  /// policies in supabase/schema.sql enforce the same rule server-side.
+  String? get _uid => _client?.auth.currentUser?.id;
+
+  /// Loads all goals, oldest insert first (stable list order). Empty
+  /// list when not configured or nobody is signed in.
   Future<List<Goal>> loadAll() async {
     final client = _client;
-    if (client == null) return const [];
+    final uid = _uid;
+    if (client == null || uid == null) return const [];
     try {
       final rows = await client
           .from(_table)
           .select()
+          .eq('user_id', uid)
           .order('created_at', ascending: true);
       return rows.map(_fromRow).toList();
     } catch (_) {
@@ -30,15 +38,17 @@ class GoalRepository {
 
   Future<void> upsert(Goal g) async {
     final client = _client;
+    final uid = _uid;
     if (client == null) {
       // Backend not reachable yet — remember the write for later.
-      SyncQueue.instance.enqueueUpsert(_table, _toRow(g));
+      SyncQueue.instance.enqueueUpsert(_table, _toRow(g, uid));
       return;
     }
+    if (uid == null) return; // signed out — nothing to sync to
     try {
-      await client.from(_table).upsert(_toRow(g));
+      await client.from(_table).upsert(_toRow(g, uid));
     } catch (_) {
-      SyncQueue.instance.enqueueUpsert(_table, _toRow(g));
+      SyncQueue.instance.enqueueUpsert(_table, _toRow(g, uid));
     }
   }
 
@@ -48,15 +58,18 @@ class GoalRepository {
       SyncQueue.instance.enqueueDelete(_table, id);
       return;
     }
+    final uid = _uid;
+    if (uid == null) return; // signed out — nothing to sync to
     try {
-      await client.from(_table).delete().eq('id', id);
+      await client.from(_table).delete().eq('id', id).eq('user_id', uid);
     } catch (_) {
       SyncQueue.instance.enqueueDelete(_table, id);
     }
   }
 
-  Map<String, dynamic> _toRow(Goal g) => {
+  Map<String, dynamic> _toRow(Goal g, String? uid) => {
     'id': g.id,
+    if (uid != null) 'user_id': uid,
     'name': g.name,
     'icon_codepoint': g.icon.codePoint,
     'target_amount': g.targetAmount,

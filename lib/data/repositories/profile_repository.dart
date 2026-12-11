@@ -13,15 +13,23 @@ class ProfileRepository {
 
   SupabaseClient? get _client => SupabaseService.instance.client;
 
-  /// Returns the stored profile, or null when not configured / no row.
+  /// The signed-in user's id (null until someone logs in). Every user
+  /// gets their own profile row (same `id`, different `user_id`) — the
+  /// per-user RLS policies in supabase/schema.sql enforce it.
+  String? get _uid => _client?.auth.currentUser?.id;
+
+  /// Returns the stored profile, or null when not configured / not
+  /// signed in / no row yet.
   Future<UserProfile?> load() async {
     final client = _client;
-    if (client == null) return null;
+    final uid = _uid;
+    if (client == null || uid == null) return null;
     try {
       final rows = await client
           .from(_table)
           .select()
           .eq('id', _kRowId)
+          .eq('user_id', uid)
           .limit(1);
       if (rows.isEmpty) return null;
       final row = rows.first;
@@ -45,20 +53,23 @@ class ProfileRepository {
 
   Future<void> save(UserProfile u) async {
     final client = _client;
+    final uid = _uid;
     if (client == null) {
       // Backend not reachable yet — remember the write for later.
-      SyncQueue.instance.enqueueUpsert(_table, _toRow(u));
+      SyncQueue.instance.enqueueUpsert(_table, _toRow(u, uid));
       return;
     }
+    if (uid == null) return; // signed out — nothing to sync to
     try {
-      await client.from(_table).upsert(_toRow(u));
+      await client.from(_table).upsert(_toRow(u, uid));
     } catch (_) {
-      SyncQueue.instance.enqueueUpsert(_table, _toRow(u));
+      SyncQueue.instance.enqueueUpsert(_table, _toRow(u, uid));
     }
   }
 
-  Map<String, dynamic> _toRow(UserProfile u) => {
+  Map<String, dynamic> _toRow(UserProfile u, String? uid) => {
     'id': _kRowId,
+    if (uid != null) 'user_id': uid,
     'full_name': u.fullName,
     'email': u.email,
     'phone': u.phone,

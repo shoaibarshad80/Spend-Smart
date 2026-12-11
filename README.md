@@ -125,51 +125,56 @@ Spend-Smart/                # repository root
 
 ## Supabase (optional cloud backend)
 
-The app ships Supabase-ready: while no credentials are set it runs exactly as before on local sample data; once configured, every data module mirrors its records to your Supabase project.
+The app ships Supabase-ready: while no credentials are set it runs exactly as before on local sample data; once configured, accounts are real Supabase Auth accounts (email + password, or **Continue with Google**) and every data module mirrors its records to your Supabase project — each account seeing only its own rows.
 
-### 1. Create the tables
+**No keys in the repo:** the project URL and publishable key are never committed. They are injected at build time with `--dart-define` locally and read from GitHub Actions secrets in the Pages build.
+
+### 1. Create the tables (secure per-user schema)
 
 Run `supabase/schema.sql` once in the Supabase SQL Editor (Dashboard → SQL Editor → New query → paste → Run). It creates:
 
 `profiles` · `expenses` · `budgets` · `goals` · `income_entries` · `ledger_entries` · `notifications`
 
-with Row Level Security enabled and demo-mode policies (anon read/write).
+Every table has a `user_id uuid` column defaulted to `auth.uid()` and Row Level Security policies pinning each row to its owner — there are **no demo/anon policies**: without a signed-in user the tables are invisible even to someone holding the publishable key. The schema is re-runnable and ends with a checklist for enabling Google sign-in.
 
-### 2. Add your project credentials
+### 2. Add your project credentials (without committing them)
 
-In `lib/core/config/supabase_config.dart` replace the two placeholders with the values from Dashboard → Project Settings → API:
-
-```dart
-static const String url = String.fromEnvironment(
-  'SUPABASE_URL',
-  defaultValue: 'YOUR_SUPABASE_URL',      // ← paste https://xxxx.supabase.co
-);
-static const String anonKey = String.fromEnvironment(
-  'SUPABASE_ANON_KEY',
-  defaultValue: 'YOUR_SUPABASE_ANON_KEY', // ← paste your anon public key
-);
-```
-
-Or pass them at build time without touching the file:
+`lib/core/config/supabase_config.dart` reads two build-time defines and keeps `YOUR_…` placeholders as defaults:
 
 ```bash
-flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+flutter run \
+  --dart-define=SUPABASE_URL=https://uskiinirktgnwpjwsxnd.supabase.co \
+  --dart-define=SUPABASE_ANON_KEY=sb_publishable_...   # ← publishable (or anon) key
 ```
 
-### 3. Behaviour once configured
+For the GitHub Pages build, set the same two values as **repo secrets** (Settings → Secrets and variables → Actions → New repository secret): `SUPABASE_URL` and `SUPABASE_ANON_KEY`. `.github/workflows/deploy.yml` passes them to `flutter build web` automatically.
 
-- **Startup** — each provider loads its rows from Supabase; a non-empty table replaces the sample data, an empty table keeps the built-in samples.
+### 3. Continue with Google
+
+The login and register screens already contain the button — it calls `signInWithOAuth(OAuthProvider.google)`. One-time setup (checklist also at the bottom of `schema.sql`):
+
+1. **Google Cloud Console** — OAuth consent screen → External; then Credentials → OAuth client ID → *Web application* with redirect URI `https://uskiinirktgnwpjwsxnd.supabase.co/auth/v1/callback`. Copy the client ID + secret.
+2. **Supabase → Authentication → Sign In / Providers → Google** — enable and paste the client ID + secret.
+3. **Supabase → Authentication → URL Configuration → Redirect URLs** — add `https://shoaibarshad80.github.io/Spend-Smart/**` (web) and `io.supabase.spendsmart://login-callback` (Android deep link, intent filter already in `AndroidManifest.xml`).
+
+Email + password auth works immediately after step 1 of the schema — no extra provider setup. If the project requires email confirmation, register shows "confirm your email" and the user logs in after confirming.
+
+### 4. Behaviour once configured
+
+- **Sign in first** — email/password accounts are created on the Register screen; Google accounts log in with one tap. The session email/name comes from Supabase and is mirrored locally so the splash gate works unchanged.
+- **Per-user data** — after sign-in every provider reloads its lists and mirrors writes with the user's id; Row Level Security guarantees isolation server-side.
 - **Live mirror** — every add / edit / delete / settle / mark-read is written to the matching table fire-and-forget, so the UI never waits on the network.
 - **Offline safety net** — if the backend is unreachable when a write happens, the operation is remembered by `SyncQueue` (`lib/core/services/sync_queue.dart`) and replayed automatically — oldest first — as soon as Supabase answers again. The queue survives app restarts, de-duplicates newer edits of the same row and gives up on a poisoned write after 5 attempts so it can never block newer ones.
 - **Multi-device live sync** — after start-up the app listens to Postgres changes on every mirrored table (`SupabaseService.tableChanges`); a change made on another device shows up on the affected screen within about a second (bursts are coalesced into a single debounced reload).
 - **Never crashes** — if Supabase is not configured or unreachable the app stays in full local mode (all repository calls are no-ops with try/catch).
 
-### 4. Notes
+### 5. Notes
 
 - New dependency beyond the original spec list: `supabase_flutter` (added to `pubspec.yaml`).
 - Theme, currency, language and notification toggles stay device-local (SharedPreferences) by design — only user data is synced.
 - `main()` is now async and awaits `SupabaseService.instance.init()` before `runApp`.
-- The demo policies allow anon-key read/write — fine for a university demo; follow the **PRODUCTION MODE** block at the bottom of `schema.sql` before real users sign in.
+- The old demo-mode schema (anon read/write) was replaced by the per-user schema above. Accounts created locally in demo mode do not transfer — sign up again once Supabase is configured.
+- "Continue with Apple" stays a demo placeholder: Supabase's Apple provider needs a paid Apple Developer account.
 
 ---
 

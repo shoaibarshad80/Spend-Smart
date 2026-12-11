@@ -1,16 +1,29 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Local-first account store for the login → register → dashboard flow.
+import '../core/services/supabase_service.dart';
+
+/// Account store for the login → register → dashboard flow.
 ///
-/// Accounts live in SharedPreferences (email → name + salted password
-/// hash) and a session key records who is currently logged in, so the
-/// gate survives app restarts. This keeps the auth flow working fully
-/// offline; when Supabase credentials are configured the auth can move
-/// to Supabase Auth without touching the screens — this provider is
-/// the only place that knows where accounts are stored.
+/// Two modes:
+/// - **Supabase mode** (project configured): real auth through Supabase
+///   Auth — email + password sign-in/sign-up and "Continue with Google"
+///   OAuth. Every signed-in account gets its own data, scoped server-side
+///   by Row Level Security (see supabase/schema.sql).
+/// - **Local demo mode** (no credentials configured): accounts live in
+///   SharedPreferences (email → name + salted password hash) exactly as
+///   before, so the app keeps working fully offline.
+///
+/// In BOTH modes the current session email is also mirrored into
+/// SharedPreferences under [sessionKey], because the splash screen reads
+/// that key directly (no provider) to decide whether to open the app.
+/// Cloud sessions are published by the Supabase auth-state listener, so
+/// an OAuth return (Continue with Google) logs the user in with no extra
+/// wiring in the screens.
 class AuthProvider extends ChangeNotifier {
   static const _kUsers = 'spendsmart.users';
 
@@ -26,9 +39,12 @@ class AuthProvider extends ChangeNotifier {
   String _cachedName = '';
   bool _setupDone = false;
   bool _ready = false;
+  bool _cloudAccount = false;
+  StreamSubscription<AuthState>? _authSub;
 
   AuthProvider() {
     _restore();
+    _listenCloudAuth();
   }
 
   String? get sessionEmail => _sessionEmail;
@@ -38,6 +54,15 @@ class AuthProvider extends ChangeNotifier {
   bool get isSetupDone => _setupDone;
 
   bool get isReady => _ready;
+
+  /// True when the signed-in account is a real Supabase Auth account
+  /// (email/password or Google) rather than a local demo account.
+  bool get isCloudAccount => _cloudAccount;
+
+  /// Display name stored for the logged-in account (empty when
+  /// unknown) — used to greet the user after a login without asking
+  /// them to type their name again.
+  String get accountName => _cachedName;
 
   Future<void> _restore() async {
     try {
@@ -55,6 +80,84 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mirrors the Supabase session into this provider: OAuth returns
+  /// (Continue with Google) and restored cloud sessions log the user in
+  /// automatically, without the screens having to know about Supabase.
+  void _listenCloudAuth() {
+    final client = SupabaseService.instance.client;
+    if (client == null) return;
+    _authSub = client.auth.onAuthStateChange.listen((state) {
+      switch (state.event) {
+        case AuthChangeEvent.initialSession:
+        case AuthChangeEvent.signedIn:
+          _adoptCloudUser(state.session?.user);
+          break;
+        case AuthChangeEvent.signedOut:
+          // The cloud session ended — clear the gate (the local demo
+          // account store is left untouched, so demo mode keeps working).
+          if (_cloudAccount) {
+            _cloudAccount = false;
+            _sessionEmail = null;
+            _cachedName = '';
+            notifyListeners();
+          }
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  Future<void> _adoptCloudUser(User? user) async {
+    final email = user?.email?.trim().toLowerCase();
+    if (email == null || email.isEmpty) return;
+    final changed = email != _sessionEmail || !_cloudAccount;
+    _cloudAccount = true;
+    _sessionEmail = email;
+    _cachedName = _displayName(user!);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // Splash reads [sessionKey] directly — keep it in sync so the
+      // gate opens on the next launch without waiting for a provider.
+      await prefs.setString(sessionKey, email);
+    } catch (_) {
+      // The in-memory session is still valid.
+    }
+    if (changed) notifyListeners();
+  }
+
+  /// Best-effort display name from the Supabase user record — the
+  /// metadata set at sign-up (email/password) or provided by Google.
+  String _displayName(User user) {
+    final meta = user.userMetadata ?? const {};
+    for (final key in const ['full_name', 'name']) {
+      final value = meta[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return user.email ?? '';
+  }
+
+  /// Maps GoTrue errors to short, user-facing sentences.
+  String _friendlyAuthError(AuthException e) {
+    final msg = e.message.toLowerCase();
+    if (msg.contains('invalid login credentials')) {
+      return 'Incorrect email or password';
+    }
+    if (msg.contains('email not confirmed')) {
+      return 'Please confirm your email first — check your inbox';
+    }
+    if (msg.contains('user already registered')) {
+      return 'An account with this email already exists';
+    }
+    if (msg.contains('rate limit')) {
+      return 'Too many attempts — please wait a minute and try again';
+    }
+    if (msg.contains('signups not allowed')) {
+      return 'Sign-ups are disabled for this project';
+    }
+    return e.message;
+  }
+
   /// Marks the first-run income/budget setup as completed.
   Future<void> markSetupDone() async {
     if (_setupDone) return;
@@ -68,14 +171,54 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> _persistSession(String key) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(sessionKey, key);
+    } catch (_) {
+      // The in-memory session is still valid for this run.
+    }
+  }
+
   /// Creates an account and signs the user in.
-  /// Returns null on success, otherwise a user-facing error message.
+  /// Supabase mode first; falls back to the local store when no project
+  /// is configured. Returns null on success, otherwise a user-facing
+  /// error message.
   Future<String?> register({
     required String name,
     required String email,
     required String password,
   }) async {
     final key = email.trim().toLowerCase();
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        final res = await client.auth.signUp(
+          email: key,
+          password: password,
+          data: {'full_name': name.trim(), 'name': name.trim()},
+        );
+        final user = res.user;
+        if (user == null) {
+          return 'Could not create the account — please try again';
+        }
+        if (res.session == null) {
+          // The project requires email confirmation — no session yet.
+          return 'Account created! Please confirm your email (check your inbox), then log in.';
+        }
+        _cloudAccount = true;
+        _sessionEmail = key;
+        _cachedName = name.trim();
+        unawaited(_persistSession(key));
+        notifyListeners();
+        return null;
+      } on AuthException catch (e) {
+        return _friendlyAuthError(e);
+      } catch (_) {
+        return 'Could not reach the server — check your connection';
+      }
+    }
+    // ---------- local demo mode ----------
     try {
       final prefs = await SharedPreferences.getInstance();
       final users = _readUsers(prefs);
@@ -84,9 +227,10 @@ class AuthProvider extends ChangeNotifier {
       }
       users[key] = {'name': name.trim(), 'hash': _hash(password, key)};
       await prefs.setString(_kUsers, jsonEncode(users));
-      await prefs.setString(sessionKey, key);
+      _cloudAccount = false;
       _sessionEmail = key;
       _cachedName = name.trim();
+      await prefs.setString(sessionKey, key);
       notifyListeners();
       return null;
     } catch (_) {
@@ -101,6 +245,28 @@ class AuthProvider extends ChangeNotifier {
     required String password,
   }) async {
     final key = email.trim().toLowerCase();
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        final res = await client.auth.signInWithPassword(
+          email: key,
+          password: password,
+        );
+        final user = res.user;
+        if (user == null) return 'Login failed — please try again';
+        _cloudAccount = true;
+        _sessionEmail = key;
+        _cachedName = _displayName(user);
+        unawaited(_persistSession(key));
+        notifyListeners();
+        return null;
+      } on AuthException catch (e) {
+        return _friendlyAuthError(e);
+      } catch (_) {
+        return 'Could not reach the server — check your connection';
+      }
+    }
+    // ---------- local demo mode ----------
     try {
       final prefs = await SharedPreferences.getInstance();
       final users = _readUsers(prefs);
@@ -111,9 +277,10 @@ class AuthProvider extends ChangeNotifier {
       if (account['hash'] != _hash(password, key)) {
         return 'Incorrect password';
       }
-      await prefs.setString(sessionKey, key);
+      _cloudAccount = false;
       _sessionEmail = key;
       _cachedName = (account['name'] ?? '') as String;
+      await prefs.setString(sessionKey, key);
       notifyListeners();
       return null;
     } catch (_) {
@@ -121,12 +288,48 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Display name stored for the logged-in account (empty when
-  /// unknown) — used to greet the user after a login without asking
-  /// them to type their name again.
-  String get accountName => _cachedName;
+  /// Starts the "Continue with Google" OAuth flow (Supabase Auth).
+  ///
+  /// - Web: the page redirects to the Google account chooser and back to
+  ///   the app URL; Supabase picks the session up from the URL and the
+  ///   auth-state listener completes the login.
+  /// - Android/iOS: the browser opens and returns to the
+  ///   `io.supabase.spendsmart://login-callback` deep link (intent
+  ///   filter in AndroidManifest.xml).
+  ///
+  /// Returns null when the flow started, otherwise an error message.
+  Future<String?> signInWithGoogle() async {
+    final client = SupabaseService.instance.client;
+    if (client == null) {
+      return 'Google sign-in needs the Supabase project — see the README';
+    }
+    try {
+      await client.auth.signInWithOAuth(
+        OAuthProvider.google,
+        scopes: 'email profile',
+        redirectTo: kIsWeb
+            ? '${Uri.base.origin}${Uri.base.path}'
+            : 'io.supabase.spendsmart://login-callback',
+      );
+      return null;
+    } on AuthException catch (e) {
+      return _friendlyAuthError(e);
+    } catch (_) {
+      return 'Could not start Google sign-in';
+    }
+  }
 
   Future<void> logout() async {
+    // End the cloud session too (no-op in local demo mode).
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        await client.auth.signOut();
+      } catch (_) {
+        // Still clear the local session below.
+      }
+    }
+    _cloudAccount = false;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(sessionKey);
@@ -146,8 +349,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Demo-grade salted hash (FNV-1a). NOT cryptographic security — it
-  /// only avoids storing raw passwords in preferences. A production
-  /// build would delegate all of this to Supabase Auth.
+  /// only avoids storing raw passwords in preferences while no Supabase
+  /// project is configured; with Supabase, real auth is used instead.
   String _hash(String password, String salt) {
     var h = 0x811c9dc5;
     for (final code in ('$salt:$password').codeUnits) {
@@ -155,5 +358,11 @@ class AuthProvider extends ChangeNotifier {
       h = (h * 0x01000193) & 0xFFFFFFFF;
     }
     return h.toRadixString(16);
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 }

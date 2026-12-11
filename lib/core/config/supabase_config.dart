@@ -1,13 +1,18 @@
 /// Supabase connection settings for SpendSmart.
 ///
-/// Two ways to provide the values:
-/// 1. Paste your project URL and anon key directly over the two
-///    placeholders below (Dashboard → Project Settings → API).
-/// 2. Pass them at build time instead:
+/// The real values are NEVER committed to the repository. Two ways to
+/// provide them:
+/// 1. At build time (recommended):
 ///    flutter run --dart-define=SUPABASE_URL=... --dart-define=SUPABASE_ANON_KEY=...
+///    Locally the URL is https://uskiinirktgnwpjwsxnd.supabase.co and
+///    the key is the project's PUBLISHABLE key (the new sb_publishable_
+///    format, or the classic anon JWT — both work in this slot).
+/// 2. GitHub Actions: the Pages build reads SUPABASE_URL and
+///    SUPABASE_ANON_KEY from repo secrets (see .github/workflows/deploy.yml).
 ///
-/// The anon key is safe to ship in a web build as long as Row Level
-/// Security is enabled on every table — see supabase/schema.sql.
+/// Security note: the publishable/anon key is the public client key by
+/// design — access to actual data is governed by Row Level Security
+/// policies in supabase/schema.sql (per-user, auth.uid() based).
 class SupabaseConfig {
   static const String url = String.fromEnvironment(
     'SUPABASE_URL',

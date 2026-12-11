@@ -38,6 +38,11 @@ class _RegisterScreenState extends State<RegisterScreen>
   // Track password text so the strength meter rebuilds on every keystroke
   // (not only when validity changes).
   String _pwdText = '';
+  // Google sign-in state — mirrors login_screen.dart. On web the page
+  // redirects away to Google; on Android/iOS the browser returns through
+  // the deep link and [_onAuthChanged] completes the hand-off.
+  bool _awaitingOAuth = false;
+  bool _handedOff = false;
   late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -47,6 +52,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   void initState() {
     super.initState();
     _entrance.forward();
+    context.read<AuthProvider>().addListener(_onAuthChanged);
     _nameCtrl.addListener(() {
       final v = _nameCtrl.text.trim().isNotEmpty;
       if (v != _nameValid) setState(() => _nameValid = v);
@@ -84,12 +90,55 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   void dispose() {
+    context.read<AuthProvider>().removeListener(_onAuthChanged);
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _pwdCtrl.dispose();
     _confirmPwdCtrl.dispose();
     _entrance.dispose();
     super.dispose();
+  }
+
+  /// Completes the OAuth return: when the browser hands the session
+  /// back, AuthProvider publishes the signed-in state. New Google
+  /// accounts always go through the income/budget setup screen first —
+  /// the same rule as [_register].
+  void _onAuthChanged() {
+    if (!_awaitingOAuth || _handedOff || !mounted) return;
+    final auth = context.read<AuthProvider>();
+    if (!auth.isLoggedIn) return;
+    _awaitingOAuth = false;
+    _handedOff = true;
+    context.read<UserProvider>().updateUser(UserProfile(
+          fullName: auth.accountName,
+          email: auth.sessionEmail ?? '',
+        ));
+    showPremiumSuccess(context).then((_) {
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const SetupScreen()),
+        (_) => false,
+      );
+    });
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_handedOff) return;
+    final error = await context.read<AuthProvider>().signInWithGoogle();
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          content: Text(error),
+          behavior: SnackBarBehavior.floating,
+        ));
+      return;
+    }
+    // The flow started: on web the page navigates away to Google; on
+    // Android/iOS the browser returns through the deep link and
+    // [_onAuthChanged] completes the hand-off.
+    _awaitingOAuth = true;
   }
 
   Future<void> _register() async {
@@ -291,7 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                   AuthSocialCircle(
                     icon: Icons.g_mobiledata_rounded,
                     color: const Color(0xFFEA4335),
-                    onTap: () => _demoSnack('Google sign-up'),
+                    onTap: _signInWithGoogle,
                   ),
                   const SizedBox(width: AuthSpacing.md),
                   AuthSocialCircle(
