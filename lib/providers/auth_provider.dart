@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/services/supabase_service.dart';
+import '../core/utils/in_app_browser.dart';
 
 /// Account store for the login → register → dashboard flow.
 ///
@@ -304,9 +305,18 @@ class AuthProvider extends ChangeNotifier {
       return 'Google sign-in needs the Supabase project — see the README';
     }
     try {
+      // Google rejects OAuth from embedded webviews (Instagram, WhatsApp,
+      // TikTok, ...) with a cryptic generic "400 — request malformed"
+      // page. Warn before launching instead of letting Google 400.
+      if (kIsWeb && looksLikeInAppBrowser()) {
+        return 'Google blocks sign-in inside in-app browsers — open this '
+            'page in Chrome or Safari and tap Continue with Google again.';
+      }
       await client.auth.signInWithOAuth(
         OAuthProvider.google,
-        scopes: 'email profile',
+        // Scopes omitted on purpose: the server already adds
+        // "email profile" — passing them here duplicated the scope in
+        // the Google URL ("email profile email profile").
         redirectTo: kIsWeb
             ? '${Uri.base.origin}${Uri.base.path}'
             : 'io.supabase.spendsmart://login-callback',
