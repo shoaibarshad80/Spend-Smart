@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'app.dart';
+import 'core/services/oauth_return_error.dart';
 import 'core/services/smart_alerts.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/app_colors.dart';
@@ -21,6 +22,12 @@ import 'providers/user_provider.dart';
 /// App entry point.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Strip OAuth error parameters (?error=...&error_description=...) from
+  // the address bar BEFORE Supabase boots: with them still present,
+  // gotrue's URL listener throws an uncaught error during start-up and
+  // main() never reaches runApp — a blank page. The message is kept for
+  // the splash screen to surface on the login screen.
+  OAuthReturnError.capture(Uri.base);
   // Connect to Supabase before the providers construct so they can load
   // cloud data right away. No-op while SupabaseConfig still holds the
   // placeholders — the app then runs fully on local sample data.

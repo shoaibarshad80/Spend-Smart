@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../providers/auth_provider.dart';
+import '../../core/services/oauth_return_error.dart';
 import '../../core/services/supabase_service.dart';
 import '../onboarding/setup_screen.dart';
 import '../dashboard/main_shell.dart';
@@ -91,7 +92,24 @@ class _SplashScreenState extends State<SplashScreen>
           prefs.getString(AuthProvider.sessionKey) != null;
       final setupDone = prefs.getBool(AuthProvider.setupDoneKey) ?? false;
       if (!session) {
+        // A failed OAuth return (e.g. wrong Google Client Secret in the
+        // Supabase project) left a message captured by main() — surface
+        // it on the login screen instead of failing silently.
+        final oauthError = OAuthReturnError.message;
+        OAuthReturnError.message = null;
         _goTo((context) => const LoginScreen());
+        if (oauthError != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(oauthError),
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 6),
+              ),
+            );
+          });
+        }
       } else if (!setupDone) {
         _goTo((context) => const SetupScreen());
       } else {
