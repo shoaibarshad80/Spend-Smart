@@ -1,17 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../core/constants/app_constants.dart';
+import '../core/services/cloud_settings.dart';
 import '../core/utils/formatters.dart';
 
-/// User-selectable currency. PKR by default.
+/// User-selectable currency. PKR by default. An account setting: it
+/// follows the user to any device they log in on (see CloudSettings).
 class CurrencyProvider extends ChangeNotifier {
   CurrencyProvider() {
     _load();
+    _settingsSub = CloudSettings.instance.changes.listen((_) => _load());
   }
 
   String _symbol = 'Rs.';
   String _locale = 'en_PK';
   String _id = 'PKR';
+  StreamSubscription<void>? _settingsSub;
 
   String get id => _id;
   String get symbol => _symbol;
@@ -24,24 +28,41 @@ class CurrencyProvider extends ChangeNotifier {
   ];
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final id = prefs.getString(AppConstants.keyCurrency) ?? 'PKR';
-    _apply(id);
-    notifyListeners();
+    try {
+      final settings = CloudSettings.instance;
+      final ok = await settings.ensureLoaded();
+      final id = settings.getString(SettingKeys.currency);
+      if (id == null && !ok) return; // nothing to go on yet
+      final next = _option(id).id;
+      if (next == _id) return;
+      _apply(next);
+      notifyListeners();
+    } catch (_) {
+      // Keep the default currency when the saved one cannot be read.
+    }
   }
 
   Future<void> setCurrency(String id) async {
+    final changed = _option(id).id != _id;
     _apply(id);
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(AppConstants.keyCurrency, id);
+    if (changed) notifyListeners();
+    await CloudSettings.instance.set(SettingKeys.currency, _id);
   }
 
+  ({String id, String name, String symbol, String locale}) _option(String? id) =>
+      options.firstWhere((x) => x.id == id, orElse: () => options.first);
+
   void _apply(String id) {
-    final o = options.firstWhere((x) => x.id == id, orElse: () => options.first);
+    final o = _option(id);
     _id = o.id;
     _symbol = o.symbol;
     _locale = o.locale;
     Formatters.setCurrency(_symbol, _locale);
+  }
+
+  @override
+  void dispose() {
+    _settingsSub?.cancel();
+    super.dispose();
   }
 }

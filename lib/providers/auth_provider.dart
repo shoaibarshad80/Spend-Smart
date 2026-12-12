@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/services/cloud_settings.dart';
 import '../core/services/supabase_service.dart';
 import '../core/utils/in_app_browser.dart';
 import '../data/repositories/profile_repository.dart';
@@ -44,6 +45,7 @@ class AuthProvider extends ChangeNotifier {
   bool _ready = false;
   bool _cloudAccount = false;
   StreamSubscription<AuthState>? _authSub;
+  StreamSubscription<void>? _settingsSub;
 
   AuthProvider() {
     _restore();
@@ -76,6 +78,25 @@ class AuthProvider extends ChangeNotifier {
         final account = _readUsers(prefs)[_sessionEmail];
         _cachedName = (account?['name'] ?? '') as String;
       }
+      // The setup flag is an account setting: adopt the cloud value if
+      // the account has one (e.g. setup finished on another device), so
+      // a new device is not asked the setup questions again.
+      final settings = CloudSettings.instance;
+      await settings.ensureLoaded();
+      final cloudFlag = settings.getBool(SettingKeys.setupDone);
+      if (cloudFlag != null && cloudFlag != _setupDone) {
+        _setupDone = cloudFlag;
+        await prefs.setBool(setupDoneKey, cloudFlag);
+      }
+      _settingsSub = settings.changes.listen((_) async {
+        final flag = settings.getBool(SettingKeys.setupDone);
+        if (flag != null && flag != _setupDone) {
+          _setupDone = flag;
+          final p = await SharedPreferences.getInstance();
+          await p.setBool(setupDoneKey, flag);
+          notifyListeners();
+        }
+      });
     } catch (_) {
       _sessionEmail = null;
     }
@@ -179,11 +200,13 @@ class AuthProvider extends ChangeNotifier {
     return e.message;
   }
 
-  /// Marks the first-run income/budget setup as completed.
+  /// Marks the first-run income/budget setup as completed — on this
+  /// device and in the account's cloud settings, so other devices (and
+  /// future logins) skip the setup instead of asking again.
   Future<void> markSetupDone() async {
-    if (_setupDone) return;
     _setupDone = true;
     notifyListeners();
+    unawaited(CloudSettings.instance.set(SettingKeys.setupDone, true));
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(setupDoneKey, true);
@@ -367,6 +390,10 @@ class AuthProvider extends ChangeNotifier {
       }
     }
     _cloudAccount = false;
+    // Drop this account's settings mirror + cached data from the device
+    // (the cloud copies stay). The signedOut auth event triggers the
+    // same reset — this covers demo mode, where no cloud session exists.
+    await CloudSettings.instance.resetForSignOut();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(sessionKey);
@@ -400,6 +427,7 @@ class AuthProvider extends ChangeNotifier {
   @override
   void dispose() {
     _authSub?.cancel();
+    _settingsSub?.cancel();
     super.dispose();
   }
 }

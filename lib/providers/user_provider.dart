@@ -1,32 +1,51 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/constants/app_constants.dart';
+import '../core/services/cloud_settings.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/profile_repository.dart';
 import '../models/user_profile.dart';
 
+/// Owns the signed-in user's profile. Cloud-first when Supabase is
+/// configured: the `profiles` row is the truth, SharedPreferences is
+/// the offline mirror. Falls back to prefs-only in demo mode.
 class UserProvider extends ChangeNotifier {
-  /// Blank starting profile — no mock user data anywhere. The real
-  /// profile is what the user registers/edits (or the Supabase
-  /// `profiles` row once configured).
+  /// Blank starting profile — no mock user data anywhere.
   static const _blankProfile = UserProfile(fullName: '', email: '');
 
   UserProfile _user = _blankProfile;
   UserProfile get user => _user;
 
+  /// True once the profile is known for the signed-in account: read
+  /// from the cloud, or from this device when no account is signed in.
+  bool _loaded = false;
+  bool get isLoaded => _loaded;
+
   // ---------- Supabase sync ----------
   final ProfileRepository _repo = ProfileRepository();
 
   UserProvider() {
-    // Prefer cloud data when Supabase is configured; otherwise keep the
-    // existing SharedPreferences behaviour.
     if (SupabaseService.instance.isReady) {
       _loadFromSupabase();
     } else {
       _loadFromPrefs();
     }
     _listenRemote();
+    _settingsSub = CloudSettings.instance.changes.listen((_) {
+      // The account changed (sign-in/sign-out): start over.
+      if (SupabaseService.instance.isReady) {
+        _loadFromSupabase();
+      } else {
+        _user = _blankProfile;
+        _loaded = false;
+        notifyListeners();
+      }
+    });
   }
 
   /// Replaces the prefs-backed profile with the cloud row once Supabase
@@ -35,6 +54,8 @@ class UserProvider extends ChangeNotifier {
     final profile = await _repo.load();
     if (profile != null) {
       _user = profile;
+      _loaded = true;
+      unawaited(_saveAvatarUrl(profile.avatarUrl));
       notifyListeners();
     }
   }
@@ -44,6 +65,7 @@ class UserProvider extends ChangeNotifier {
 
   // ---------- Live sync (Supabase Realtime) ----------
   StreamSubscription<String>? _remoteSub;
+  StreamSubscription<void>? _settingsSub;
   Timer? _reloadDebounce;
 
   /// Refreshes this provider whenever its cloud table changes — edits
@@ -64,6 +86,66 @@ class UserProvider extends ChangeNotifier {
     });
   }
 
+  // ---------- Avatar ----------
+
+  /// Picks a photo (gallery or camera) and uploads it to Supabase
+  /// Storage. Returns null on success, otherwise a user-facing error.
+  Future<String?> updateAvatarFrom(ImageSource source) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 85,
+      );
+      if (picked == null) return null; // user cancelled
+      final client = SupabaseService.instance.client;
+      final uid = client?.auth.currentUser?.id;
+      if (client == null || uid == null) {
+        return 'Sign in to sync your profile picture';
+      }
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        return 'Image is too large — pick one under 5 MB';
+      }
+      const bucket = 'avatars';
+      final path = '$uid/avatar.jpg';
+      await client.storage.from(bucket).uploadBinary(
+            path,
+            bytes,
+            fileOptions: const FileOptions(cacheControl: '0', upsert: true),
+          );
+      // Cache-bust so every device picks up the new picture.
+      final url =
+          '${client.storage.from(bucket).getPublicUrl(path)}?v=${DateTime.now().millisecondsSinceEpoch}';
+      _user = _user.copyWith(avatarUrl: url);
+      _saveToPrefs();
+      _syncProfile();
+      notifyListeners();
+      return null;
+    } on StorageException catch (e) {
+      return e.message.contains('not found')
+          ? 'Storage is not set up yet — run the avatar section of supabase/schema.sql'
+          : 'Upload failed: ${e.message}';
+    } catch (_) {
+      return 'Could not upload the picture — check your connection';
+    }
+  }
+
+  Future<void> _saveAvatarUrl(String url) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (url.isEmpty) {
+        await prefs.remove(AppConstants.keyAvatar);
+      } else {
+        await prefs.setString(AppConstants.keyAvatar, url);
+      }
+    } catch (_) {}
+  }
+
+  // ---------- prefs mirror ----------
+
   Future<void> _loadFromPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -73,15 +155,20 @@ class UserProvider extends ChangeNotifier {
           fullName: name,
           email: prefs.getString('user_email') ?? _blankProfile.email,
           phone: prefs.getString('user_phone') ?? _blankProfile.phone,
-          memberTier: prefs.getString('user_memberTier') ?? _blankProfile.memberTier,
+          memberTier:
+              prefs.getString('user_memberTier') ?? _blankProfile.memberTier,
           joinDate: prefs.getString('user_joinDate') ?? _blankProfile.joinDate,
-          monthlyIncome: prefs.getDouble('user_monthlyIncome') ?? _blankProfile.monthlyIncome,
-          occupation: prefs.getString('user_occupation') ?? _blankProfile.occupation,
+          monthlyIncome:
+              prefs.getDouble('user_monthlyIncome') ?? _blankProfile.monthlyIncome,
+          occupation:
+              prefs.getString('user_occupation') ?? _blankProfile.occupation,
           streakDays: prefs.getInt('user_streakDays') ?? _blankProfile.streakDays,
           healthScore: prefs.getInt('user_healthScore') ?? _blankProfile.healthScore,
           biometricsEnabled: prefs.getBool('user_biometricsEnabled') ?? false,
           appLockEnabled: prefs.getBool('user_appLockEnabled') ?? false,
+          avatarUrl: prefs.getString(AppConstants.keyAvatar) ?? '',
         );
+        _loaded = true;
         notifyListeners();
       }
     } catch (_) {}
@@ -101,11 +188,13 @@ class UserProvider extends ChangeNotifier {
       await prefs.setInt('user_healthScore', _user.healthScore);
       await prefs.setBool('user_biometricsEnabled', _user.biometricsEnabled);
       await prefs.setBool('user_appLockEnabled', _user.appLockEnabled);
+      await _saveAvatarUrl(_user.avatarUrl);
     } catch (_) {}
   }
 
   void updateUser(UserProfile u) {
     _user = u;
+    _loaded = true;
     _saveToPrefs();
     _syncProfile();
     notifyListeners();
@@ -126,15 +215,12 @@ class UserProvider extends ChangeNotifier {
   }
 
   /// Logs the user out by resetting to the default blank session.
+  /// This account's cached data (profile, income, ledger, avatar) is
+  /// dropped from the device — the cloud copies stay for the next login.
   void logout() {
-    _user = const UserProfile(
-      fullName: '',
-      email: '',
-      biometricsEnabled: false,
-      appLockEnabled: false,
-    );
+    _user = _blankProfile;
+    _loaded = false;
     _saveToPrefs();
-    _syncProfile();
     notifyListeners();
   }
 
@@ -142,6 +228,7 @@ class UserProvider extends ChangeNotifier {
   void dispose() {
     _remoteSub?.cancel();
     _reloadDebounce?.cancel();
+    _settingsSub?.cancel();
     super.dispose();
   }
 }

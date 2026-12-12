@@ -87,14 +87,11 @@ class ExpenseProvider extends ChangeNotifier {
 
   // ---------- Derived getters ----------
 
-  /// Returns expenses for the currently displayed month (defaults to "this month").
-  /// In this demo we anchor to the most recent expense's month so October 2026
-  /// sample data always shows up even if today's wall-clock month is different.
-  DateTime get _anchorMonth {
-    if (_expenses.isEmpty) return DateTime.now();
-    _expenses.sort((a, b) => b.date.compareTo(a.date));
-    return _expenses.first.date;
-  }
+  /// The month every "this month" aggregate is computed against. Real
+  /// usage is calendar-based: the current wall-clock month. (An earlier
+  /// version anchored to the newest expense's month for demo data and
+  /// re-sorted the list on EVERY read — both gone.)
+  DateTime get _anchorMonth => DateTime.now();
 
   List<Expense> get _monthExpenses {
     final anchor = _anchorMonth;

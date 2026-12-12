@@ -1,18 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/budget.dart';
+import '../core/services/cloud_settings.dart';
 import '../core/services/supabase_service.dart';
 import '../data/repositories/budget_repository.dart';
 
 class BudgetProvider extends ChangeNotifier {
-  static const _kAutoBudget = 'spendsmart.auto_budget';
-
   BudgetProvider() {
     _loadAutoFlag();
     _loadFromSupabase();
     _listenRemote();
+    _settingsSub = CloudSettings.instance.changes.listen((_) => _loadAutoFlag());
   }
 
   // No mock budget: the limit starts at 0 and is set by the user in the
@@ -26,17 +25,25 @@ class BudgetProvider extends ChangeNotifier {
   /// user sets aside. See autoAdjust + the provider binder in main.dart.
   bool _autoBudget = true;
 
+  /// True once the auto-budget switch is known for the signed-in
+  /// account. Until then the limit is not recalculated, so a fixed
+  /// budget is never overwritten by a guess made before the account's
+  /// settings arrived.
+  bool _loaded = false;
+
   // ---------- Supabase sync ----------
   final BudgetRepository _repo = BudgetRepository();
+  StreamSubscription<void>? _settingsSub;
 
-  /// Picks up the stored monthly limit once Supabase is ready.
+  /// Picks up the stored monthly limit once Supabase is ready. The
+  /// cloud row is the truth — no row means no limit yet.
   Future<void> _loadFromSupabase() async {
     if (!SupabaseService.instance.isReady) return;
     final limit = await _repo.loadMonthlyLimit();
-    if (limit != null) {
-      _budget = Budget(monthlyLimit: limit);
-      notifyListeners();
-    }
+    if (limit == null) return; // could not be read — keep what is shown
+    if ((limit - _budget.monthlyLimit).abs() < 0.01) return;
+    _budget = Budget(monthlyLimit: limit);
+    notifyListeners();
   }
 
   // ---------- Live sync (Supabase Realtime) ----------
@@ -67,36 +74,32 @@ class BudgetProvider extends ChangeNotifier {
 
   bool get autoBudgetEnabled => _autoBudget;
 
+  bool get isLoaded => _loaded;
+
   Future<void> _loadAutoFlag() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final stored = prefs.getBool(_kAutoBudget);
-      if (stored != null) {
-        _autoBudget = stored;
-        notifyListeners();
-      }
-    } catch (_) {
-      // Preferences unavailable — keep the default (auto ON).
-    }
+    final settings = CloudSettings.instance;
+    final ok = await settings.ensureLoaded();
+    final stored = settings.getBool(SettingKeys.autoBudget);
+    if (stored == null && !ok) return; // nothing to go on yet
+    final next = stored ?? true;
+    if (ok == _loaded && next == _autoBudget) return;
+    _autoBudget = next;
+    _loaded = ok;
+    notifyListeners();
   }
 
   Future<void> setAutoBudgetEnabled(bool enabled) async {
     if (_autoBudget == enabled) return;
     _autoBudget = enabled;
     notifyListeners();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_kAutoBudget, enabled);
-    } catch (_) {
-      // Keep the in-memory flag even if persistence fails.
-    }
+    await CloudSettings.instance.set(SettingKeys.autoBudget, enabled);
   }
 
   /// Recomputes the monthly limit from income and savings. Only acts
   /// when auto-budget is ON and income is actually set (> 0), so a
-  /// fresh install keeps the built-in default limit until the user
-  /// records an income. Called by the provider binder in main.dart on
-  /// every income / savings change — and once at startup.
+  /// fresh install keeps its limit until the user records an income.
+  /// Called by the provider binder in main.dart on every income /
+  /// savings change — and once at startup.
   void autoAdjust(double incomeTotal, double savingsMonthly) {
     if (!_autoBudget) return;
     if (incomeTotal <= 0) return;
@@ -118,6 +121,7 @@ class BudgetProvider extends ChangeNotifier {
   void dispose() {
     _remoteSub?.cancel();
     _reloadDebounce?.cancel();
+    _settingsSub?.cancel();
     super.dispose();
   }
 }

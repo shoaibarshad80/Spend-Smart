@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../models/app_notification.dart';
 import '../core/services/supabase_service.dart';
