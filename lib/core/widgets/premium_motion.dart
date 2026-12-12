@@ -49,12 +49,12 @@ class _PremiumLoadingIndicatorState extends State<PremiumLoadingIndicator>
         // Outer ring (clockwise)
         RotationTransition(turns: _spin1,
           child: SizedBox(width: widget.size, height: widget.size,
-            child: CircularProgressIndicator(value: 0.7, strokeWidth: 2.5, color: c.withOpacity(0.7), backgroundColor: c.withOpacity(0.12))),
+            child: CircularProgressIndicator(value: 0.7, strokeWidth: 2.5, color: c.withValues(alpha: 0.7), backgroundColor: c.withValues(alpha: 0.12))),
         ),
         // Inner ring (counter-clockwise)
         RotationTransition(turns: _spin2,
           child: SizedBox(width: widget.size * 0.62, height: widget.size * 0.62,
-            child: CircularProgressIndicator(value: 0.5, strokeWidth: 2, color: c.withOpacity(0.9), backgroundColor: Colors.transparent))),
+            child: CircularProgressIndicator(value: 0.5, strokeWidth: 2, color: c.withValues(alpha: 0.9), backgroundColor: Colors.transparent))),
         // Pulsing center dot
         ScaleTransition(scale: Tween(begin: 0.7, end: 1.0).animate(CurvedAnimation(parent: _pulse, curve: Motion.easeOut)),
           child: Container(width: 6, height: 6, decoration: BoxDecoration(color: c, shape: BoxShape.circle))),
@@ -128,11 +128,11 @@ class _MorphingLoadingButtonState extends State<MorphingLoadingButton>
             gradient: enabled
                 ? AppGradients.primaryButton
                 : LinearGradient(colors: [
-                    AppColorsOf.tertiaryText(context).withOpacity(0.45),
-                    AppColorsOf.tertiaryText(context).withOpacity(0.35),
+                    AppColorsOf.tertiaryText(context).withValues(alpha: 0.45),
+                    AppColorsOf.tertiaryText(context).withValues(alpha: 0.35),
                   ]),
             borderRadius: BorderRadius.circular(16),
-            boxShadow: enabled ? [BoxShadow(color: AppColors.primaryIndigo.withOpacity(0.32), blurRadius: 16, offset: const Offset(0, 6))] : null,
+            boxShadow: enabled ? [BoxShadow(color: AppColors.primaryIndigo.withValues(alpha: 0.32), blurRadius: 16, offset: const Offset(0, 6))] : null,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Stack(alignment: Alignment.center, children: [
@@ -145,9 +145,9 @@ class _MorphingLoadingButtonState extends State<MorphingLoadingButton>
                   // "not tappable yet" at a glance.
                   Text(widget.label, style: TextStyles.body(context).copyWith(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15)),
                 ]))),
-            // Spinner (fades in when loading)
-            AnimatedOpacity(opacity: widget.loading ? 1.0 : 0.0, duration: Motion.durButtonMorph,
-              child: const PremiumLoadingIndicator(size: 22, color: Colors.white)),
+            // Spinner (only ticked while loading)
+            if (widget.loading)
+              const PremiumLoadingIndicator(size: 22, color: Colors.white),
           ]),
         ),
       ),
@@ -217,7 +217,7 @@ class _AmbientBackgroundAnimationState extends State<AmbientBackgroundAnimation>
       Center(child: AnimatedBuilder(animation: _glow, builder: (context, _) {
         return Container(width: 300, height: 300,
           decoration: BoxDecoration(shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [AppColors.primaryIndigo.withOpacity(0.08 * _glow.value), Colors.transparent], stops: const [0.4, 1.0])));
+            gradient: RadialGradient(colors: [AppColors.primaryIndigo.withValues(alpha: 0.08 * _glow.value), Colors.transparent], stops: const [0.4, 1.0])));
       })),
     ]);
   }
@@ -241,10 +241,10 @@ class PasswordStrengthMeter extends StatelessWidget {
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           ClipRRect(borderRadius: BorderRadius.circular(3),
             child: Stack(children: [
-              Container(height: 4, color: AppColors.primaryIndigo.withOpacity(0.12)),
+              Container(height: 4, color: AppColors.primaryIndigo.withValues(alpha: 0.12)),
               AnimatedContainer(duration: const Duration(milliseconds: 300), curve: Motion.easeOut,
                 height: 4, width: (strength * constraints.maxWidth).clamp(0.0, constraints.maxWidth),
-                decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withOpacity(0.7)]), borderRadius: BorderRadius.circular(3))),
+                decoration: BoxDecoration(gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.7)]), borderRadius: BorderRadius.circular(3))),
             ])),
           const SizedBox(height: 6),
           Text(label, style: TextStyles.caption(context, weight: FontWeight.w700).copyWith(color: color, fontSize: 11)),
@@ -297,11 +297,18 @@ class _PremiumSuccessAnimationState extends State<PremiumSuccessAnimation>
     _ring1 = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
     _ring2 = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
     _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 280), value: 1.0);
-    Future.delayed(const Duration(milliseconds: 60), () => _ring1.forward());
-    Future.delayed(const Duration(milliseconds: 200), () => _ring2.forward());
+    Future.delayed(const Duration(milliseconds: 60), () {
+      if (mounted) _ring1.forward();
+    });
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (mounted) _ring2.forward();
+    });
     Future.delayed(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
       _fade.reverse();
-      if (mounted) Future.delayed(const Duration(milliseconds: 280), () => widget.onComplete?.call());
+      Future.delayed(const Duration(milliseconds: 280), () {
+        if (mounted) widget.onComplete?.call();
+      });
     });
   }
 
@@ -332,8 +339,8 @@ class _PremiumSuccessAnimationState extends State<PremiumSuccessAnimation>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        AppColors.mint.withOpacity(0.32),
-                        AppColors.mint.withOpacity(0.0),
+                        AppColors.mint.withValues(alpha: 0.32),
+                        AppColors.mint.withValues(alpha: 0.0),
                       ],
                       stops: const [0.4, 1.0],
                     ),
@@ -355,7 +362,7 @@ class _PremiumSuccessAnimationState extends State<PremiumSuccessAnimation>
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.mint.withOpacity(0.5),
+                        color: AppColors.mint.withValues(alpha: 0.5),
                         blurRadius: 32,
                         offset: const Offset(0, 12),
                         spreadRadius: 4,
@@ -385,7 +392,7 @@ class _PremiumSuccessAnimationState extends State<PremiumSuccessAnimation>
       final t = c.value;
       return Opacity(opacity: (1 - t).clamp(0.0, 1.0),
         child: Container(width: 70 + t * max * 2, height: 70 + t * max * 2,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.mint.withOpacity(0.7 * (1 - t)), width: 3))));
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.mint.withValues(alpha: 0.7 * (1 - t)), width: 3))));
     });
   }
 }
@@ -411,6 +418,16 @@ class AnimatedAuthRoute<T> extends PageRouteBuilder<T> {
 /// Show the premium success overlay as a dialog.
 Future<void> showPremiumSuccess(BuildContext context, {VoidCallback? onComplete}) {
   HapticFeedback.mediumImpact();
-  return showDialog<void>(context: context, barrierDismissible: false, barrierColor: Colors.black.withOpacity(0.34),
-    builder: (_) => PremiumSuccessAnimation(onComplete: () { if (Navigator.of(context).canPop()) Navigator.of(context).maybePop(); onComplete?.call(); }));
+  return showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    barrierColor: Colors.black.withValues(alpha: 0.34),
+    builder: (dialogContext) => PremiumSuccessAnimation(
+      onComplete: () {
+        final nav = Navigator.of(dialogContext);
+        if (nav.canPop()) nav.pop();
+        onComplete?.call();
+      },
+    ),
+  );
 }

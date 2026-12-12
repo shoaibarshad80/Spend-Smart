@@ -25,7 +25,7 @@ class SuccessOverlay {
     return showDialog<void>(
       context: context,
       barrierDismissible: false,
-      barrierColor: Colors.black.withOpacity(0.34),
+      barrierColor: Colors.black.withValues(alpha: 0.34),
       builder: (_) => _SuccessDialog(label: label, icon: icon),
     );
   }
@@ -79,17 +79,26 @@ class _SuccessDialogState extends State<_SuccessDialog>
     );
 
     _scale.forward();
-    Future.delayed(const Duration(milliseconds: 60), () => _ring1.forward());
-    Future.delayed(const Duration(milliseconds: 180), () => _ring2.forward());
-    Future.delayed(const Duration(milliseconds: 320), () => _ring3.forward());
-    Future.delayed(const Duration(milliseconds: 280), () => _checkDraw.forward());
+    Future.delayed(const Duration(milliseconds: 60), () {
+      if (mounted) _ring1.forward();
+    });
+    Future.delayed(const Duration(milliseconds: 180), () {
+      if (mounted) _ring2.forward();
+    });
+    Future.delayed(const Duration(milliseconds: 320), () {
+      if (mounted) _ring3.forward();
+    });
+    Future.delayed(const Duration(milliseconds: 280), () {
+      if (mounted) _checkDraw.forward();
+    });
     Future.delayed(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
       _fade.reverse();
-      if (mounted) {
-        Future.delayed(const Duration(milliseconds: 280), () {
-          if (Navigator.of(context).canPop()) Navigator.of(context).maybePop();
-        });
-      }
+      Future.delayed(const Duration(milliseconds: 280), () {
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      });
     });
   }
 
@@ -128,8 +137,8 @@ class _SuccessDialogState extends State<_SuccessDialog>
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        AppColors.mint.withOpacity(0.32),
-                        AppColors.mint.withOpacity(0.0),
+                        AppColors.mint.withValues(alpha: 0.32),
+                        AppColors.mint.withValues(alpha: 0.0),
                       ],
                       stops: const [0.4, 1.0],
                     ),
@@ -154,7 +163,7 @@ class _SuccessDialogState extends State<_SuccessDialog>
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.mint.withOpacity(0.5),
+                        color: AppColors.mint.withValues(alpha: 0.5),
                         blurRadius: 32,
                         offset: const Offset(0, 12),
                         spreadRadius: 4,
@@ -207,7 +216,7 @@ class _ExpandingRing extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: color.withOpacity(0.7 * (1 - t)),
+                color: color.withValues(alpha: 0.7 * (1 - t)),
                 width: 3,
               ),
             ),

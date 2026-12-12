@@ -13,7 +13,6 @@ import '../expenses/add_expense_screen.dart';
 import '../goals/add_money_screen.dart';
 import '../goals/create_goal_screen.dart';
 import '../goals/goal_details_screen.dart';
-import '../goals/savings_goals_screen.dart';
 import '../more/more_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../profile/edit_profile_screen.dart';
@@ -158,11 +157,14 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
-  void _openAddExpense() {
+  Future<void> _openAddExpense() async {
     HapticFeedback.lightImpact();
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AddExpenseScreen()),
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(builder: (_) => const AddExpenseScreen()),
     );
+    if (saved == true && mounted && _index != 0) {
+      setState(() => _index = 0);
+    }
   }
 
   @override

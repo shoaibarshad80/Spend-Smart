@@ -58,6 +58,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     'bills': 'Bills',
     'internet': 'Internet',
     'shopping': 'Shopping',
+    'savings': 'Savings',
     'others': 'Other',
   };
 
@@ -146,11 +147,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     // selection stays active. (Previously _dateChip was set to 2 inside
     // _selectDateChip BEFORE the picker opened, so canceling left the chip
     // selected with no date picked — confusing.)
-    if (d == null) return;
+    if (d == null || !mounted) return;
     final t = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_date),
     );
+    if (!mounted) return;
     setState(() {
       _dateChip = 2;
       if (t != null) {
@@ -221,6 +223,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
   Future<void> _save() async {
     if (!_canSave) return;
+    FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     await Future.delayed(const Duration(milliseconds: 350));
     if (!mounted) return;
@@ -293,7 +296,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       );
     }
 
-    if (Navigator.of(context).canPop()) Navigator.of(context).maybePop();
+    final nav = Navigator.of(context);
+    if (nav.canPop()) {
+      nav.pop(!_isEdit);
+    }
   }
 
   @override
@@ -317,8 +323,36 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             icon: const Icon(Icons.arrow_back_rounded),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          // Scan + Voice buttons moved OUT of the AppBar and into a prominent
-          // row below the amount card — much more visible and beautiful.
+        ),
+        // Save lives in a persistent footer: always visible (never scrolled
+        // away), so the form itself fits on one page.
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              MorphingLoadingButton(
+                label: _isEdit ? 'Save Changes' : 'Save Expense',
+                icon: _isEdit
+                    ? Icons.save_rounded
+                    : Icons.check_circle_rounded,
+                loading: _saving,
+                onPressed: _canSave ? _save : null,
+              ),
+              if (!_canSave && !_saving)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _hasAmount
+                        ? 'Pick a category to enable Save'
+                        : 'Enter an amount to enable Save',
+                    textAlign: TextAlign.center,
+                    style: TextStyles.caption(context)
+                        .copyWith(color: AppColorsOf.tertiaryText(context)),
+                  ),
+                ),
+            ],
+          ),
         ),
         body: SafeArea(
           // Tap anywhere outside a field to dismiss the keyboard — on web/phone
@@ -431,7 +465,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   // reads as "scrollable" instead of "broken layout".
                   if (!_isEdit) ...[
                     ShaderMask(
-                      shaderCallback: (bounds) => LinearGradient(
+                      shaderCallback: (bounds) => const LinearGradient(
                         begin: Alignment.centerLeft,
                         end: Alignment.centerRight,
                         colors: [
@@ -439,14 +473,14 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           Colors.black,
                           Colors.transparent,
                         ],
-                        stops: const [0.0, 0.88, 1.0],
+                        stops: [0.0, 0.88, 1.0],
                       ).createShader(bounds),
                       blendMode: BlendMode.dstIn,
                       child: SizedBox(
-                        // 44px keeps the quick-add chips above the minimum
-                        // comfortable touch-target size.
-                        height: 44,
+                        // 48px gives breathing room for borders/shadows without clipping.
+                        height: 48,
                         child: ListView.separated(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
                           scrollDirection: Axis.horizontal,
                           itemCount: _quickAdd.length,
                           separatorBuilder: (_, __) => const SizedBox(width: 8),
@@ -461,44 +495,42 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                                   Haptics.selection();
                                   setState(() {
                                     _selectedCategoryId = q.$2;
-                                    if (_titleCtrl.text.isEmpty)
+                                    if (_titleCtrl.text.isEmpty) {
                                       _titleCtrl.text = q.$1;
+                                    }
                                   });
                                 },
-                                child: AnimatedScale(
-                                  scale: qSel ? 1.06 : 1.0,
+                                child: AnimatedContainer(
                                   duration: AppMotion.base,
-                                  curve: AppMotion.celebrate,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
+                                  curve: AppMotion.standard,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: qSel
+                                        ? q.$4.withValues(alpha: 0.18)
+                                        : AppColorsOf.card(context),
+                                    border: Border.all(
                                       color: qSel
-                                          ? q.$4.withOpacity(0.18)
-                                          : AppColorsOf.card(context),
-                                      border: Border.all(
-                                        color: qSel
-                                            ? q.$4
-                                            : AppColorsOf.border(context),
-                                        width: qSel ? 1.6 : 1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(12),
+                                          ? q.$4
+                                          : AppColorsOf.border(context),
+                                      width: qSel ? 1.6 : 1,
                                     ),
-                                    child: Row(
-                                      children: [
-                                        Icon(q.$3, size: 14, color: q.$4),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          q.$1,
-                                          style: TextStyles.caption(
-                                            context,
-                                            weight: FontWeight.w700,
-                                          ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(q.$3, size: 14, color: q.$4),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        q.$1,
+                                        style: TextStyles.caption(
+                                          context,
+                                          weight: FontWeight.w700,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -567,10 +599,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           maxLength: 80,
                           style: TextStyles.body(context),
                           textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
+                          decoration: const InputDecoration(
                             hintText: 'What was this expense for?',
                             counterText: '',
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.notes_rounded,
                               size: 18,
                             ),
@@ -581,30 +613,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  // ═══ Save button ═══
-                  // Disabled until BOTH amount > 0 AND a category is selected.
-                  // Hint text below explains what's missing when disabled.
-                  MorphingLoadingButton(
-                    label: _isEdit ? 'Save Changes' : 'Save Expense',
-                    icon: _isEdit
-                        ? Icons.save_rounded
-                        : Icons.check_circle_rounded,
-                    loading: _saving,
-                    onPressed: _canSave ? _save : null,
-                  ),
-                  if (!_canSave && !_saving)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        _hasAmount
-                            ? 'Pick a category to enable Save'
-                            : 'Enter an amount to enable Save',
-                        textAlign: TextAlign.center,
-                        style: TextStyles.caption(context)
-                            .copyWith(color: AppColorsOf.tertiaryText(context)),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
+                  // Bottom padding clears the persistent Save footer.
+                  const SizedBox(height: 96),
                 ],
               ),
             ),
@@ -654,8 +664,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.10),
-            border: Border.all(color: color.withOpacity(0.25), width: 1.5),
+            color: color.withValues(alpha: 0.10),
+            border: Border.all(color: color.withValues(alpha: 0.25), width: 1.5),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
@@ -786,7 +796,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           fontWeight: FontWeight.w700,
           // 0.8 (was 0.5) — the hint was nearly invisible on white, so
           // the empty field read as broken (just a floating "Rs.").
-          color: AppColorsOf.tertiaryText(context).withOpacity(0.8),
+          color: AppColorsOf.tertiaryText(context).withValues(alpha: 0.8),
           height: 1.1,
         ),
         border: InputBorder.none,
@@ -846,28 +856,29 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     );
   }
 
-  // ═══ Category grid — shortened labels, clear selected state ═══
+  // ═══ Category grid — balanced, centered tiles with clean selected state ═══
   Widget _categoryGrid() {
+    // Keep the 8 spending categories in a balanced 4+4 grid; only show
+    // internal 'savings' when editing an existing goal-contribution entry.
+    final visibleCategories = SampleData.categories
+        .where((c) => c.id != 'savings' || _selectedCategoryId == 'savings')
+        .toList();
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 8 categories: 4 columns gives a balanced 4+4 grid on every standard
-        // phone (the 390px iPhone class has ~322px inner width here). Only very
-        // narrow containers drop to 3 columns — labels shrink via FittedBox
-        // so they never overflow either way.
         final cols = constraints.maxWidth < 320 ? 3 : 4;
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 2),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
             crossAxisSpacing: 8,
             mainAxisSpacing: 8,
-            // Extra vertical headroom so icon circle + label never clip.
-            childAspectRatio: cols == 3 ? 0.95 : 0.88,
+            childAspectRatio: cols == 3 ? 1.05 : 0.96,
           ),
-          itemCount: SampleData.categories.length,
+          itemCount: visibleCategories.length,
           itemBuilder: (ctx, i) {
-            final c = SampleData.categories[i];
+            final c = visibleCategories[i];
             final sel = _selectedCategoryId == c.id;
             final shortName = _shortLabels[c.id] ?? c.name;
             return Material(
@@ -878,87 +889,98 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   Haptics.selection();
                   setState(() => _selectedCategoryId = c.id);
                 },
-                child: AnimatedScale(
-                  scale: sel ? 1.06 : 1.0,
-                  duration: AppMotion.effective(ctx, AppMotion.base),
-                  curve: AppMotion.effectiveCurve(ctx, AppMotion.celebrate),
-                  child: AnimatedContainer(
-                    duration: AppMotion.base,
-                    curve: AppMotion.standard,
-                    decoration: BoxDecoration(
-                      color: sel
-                          ? c.color.withOpacity(0.18)
-                          : AppColorsOf.card(context),
-                      border: Border.all(
-                        color: sel ? c.color : AppColorsOf.border(context),
-                        width: sel ? 1.6 : 1,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
+                child: AnimatedContainer(
+                  duration: AppMotion.base,
+                  curve: AppMotion.standard,
+                  decoration: BoxDecoration(
+                    color: sel
+                        ? c.color.withValues(alpha: 0.16)
+                        : AppColorsOf.card(context),
+                    border: Border.all(
+                      color: sel ? c.color : AppColorsOf.border(context),
+                      width: sel ? 2 : 1,
                     ),
-                    child: Stack(
-                      children: [
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            AnimatedScale(
-                              scale: sel ? 1.12 : 1.0,
-                              duration: AppMotion.base,
-                              curve: AppMotion.celebrate,
-                              child: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: c.color.withOpacity(0.16),
-                                  shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 6,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AnimatedScale(
+                                scale: sel ? 1.08 : 1.0,
+                                duration: AppMotion.base,
+                                curve: AppMotion.celebrate,
+                                child: Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: c.color.withValues(alpha: 0.16),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Icon(c.icon, color: c.color, size: 18),
                                 ),
-                                alignment: Alignment.center,
-                                child: Icon(c.icon, color: c.color, size: 18),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                shortName,
-                                style: TextStyles.caption(
-                                  context,
-                                  weight: FontWeight.w600,
+                              const SizedBox(height: 6),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  shortName,
+                                  style: TextStyles.caption(
+                                    context,
+                                    weight: sel
+                                        ? FontWeight.w700
+                                        : FontWeight.w600,
+                                  ).copyWith(
+                                    color: sel
+                                        ? c.color
+                                        : AppColorsOf.secondaryText(context),
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
                                 ),
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                        if (sel)
-                          Positioned(
-                            top: 6,
-                            right: 6,
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 0.0, end: 1.0),
-                              duration: AppMotion.base,
-                              curve: AppMotion.celebrate,
-                              builder: (context, v, child) {
-                                return Transform.scale(scale: v, child: child);
-                              },
-                              child: Container(
-                                width: 18,
-                                height: 18,
-                                decoration: BoxDecoration(
-                                  color: c.color,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.check_rounded,
-                                  color: Colors.white,
-                                  size: 12,
-                                ),
+                      ),
+                      if (sel)
+                        Positioned(
+                          top: 5,
+                          right: 5,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 0.0, end: 1.0),
+                            duration: AppMotion.base,
+                            curve: AppMotion.celebrate,
+                            builder: (context, v, child) {
+                              return Transform.scale(scale: v, child: child);
+                            },
+                            child: Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: c.color,
+                                shape: BoxShape.circle,
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.check_rounded,
+                                color: Colors.white,
+                                size: 11,
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 ),
               ),
