@@ -50,25 +50,36 @@ class AppLogo extends StatelessWidget {
   }
 
   Widget _buildMark({bool monochrome = false}) {
+    final image = Image.asset(
+      'assets/images/logo.png',
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      color: monochrome ? Colors.white : null,
+      colorBlendMode: monochrome ? BlendMode.srcIn : null,
+      errorBuilder: (_, __, ___) => CustomPaint(
+        size: Size(size, size),
+        painter: _LogoPainter(monochrome: monochrome),
+      ),
+    );
     return RepaintBoundary(
       child: Container(
         width: size,
         height: size,
         decoration: showGlow && !monochrome
             ? BoxDecoration(
+                shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primaryIndigo.withValues(alpha: 0.35),
+                    color: AppColors.primaryIndigo.withValues(alpha: 0.28),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
                 ],
               )
             : null,
-        child: CustomPaint(
-          size: Size(size, size),
-          painter: _LogoPainter(monochrome: monochrome),
-        ),
+        child: image,
       ),
     );
   }
