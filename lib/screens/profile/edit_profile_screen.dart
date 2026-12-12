@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/validators.dart';
 import '../../core/widgets/app_text_field.dart';
 import '../../core/widgets/primary_button.dart';
 import '../../core/widgets/success_overlay.dart';
+import '../../core/widgets/user_avatar.dart';
+import '../../models/user_profile.dart';
 import '../../providers/user_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -25,6 +29,38 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _occupationCtrl;
   late final TextEditingController _incomeCtrl;
   bool _saving = false;
+  String? _avatarError;
+
+  UserProfile get user => context.read<UserProvider>().user;
+
+  Future<void> _pickAvatar() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_rounded),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(sheet, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    setState(() => _avatarError = null);
+    final error =
+        await context.read<UserProvider>().updateAvatarFrom(source);
+    if (!mounted) return;
+    setState(() => _avatarError = error);
+  }
 
   @override
   void initState() {
@@ -98,6 +134,60 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 16),
+                // ── Profile picture (upload / change / remove) ──
+                Center(
+                  child: GestureDetector(
+                    onTap: _pickAvatar,
+                    child: Stack(
+                      children: [
+                        UserAvatar(
+                          fullName: user.fullName,
+                          avatarUrl: user.avatarUrl,
+                          size: 96,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              gradient: AppGradients.primaryButton,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Theme.of(context).scaffoldBackgroundColor,
+                                width: 2.5,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.camera_alt_rounded,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(
+                    'Tap to change photo',
+                    style: TextStyles.caption(context),
+                  ),
+                ),
+                if (_avatarError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _avatarError!,
+                    textAlign: TextAlign.center,
+                    style: TextStyles.caption(context)
+                        .copyWith(color: AppColors.danger),
+                  ),
+                ],
+                const SizedBox(height: 20),
                 AppTextField(
                   label: AppStrings.fullName,
                   controller: _nameCtrl,

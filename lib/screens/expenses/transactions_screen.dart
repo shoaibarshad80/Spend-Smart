@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/motion/haptics.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_back_button.dart';
@@ -30,6 +29,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   final _searchCtrl = TextEditingController();
   String _search = '';
   late String _filter;
+  int _monthFilter = 0; // 0=All time, 1=This month, 2=Last month
+
+  static const _monthFilters = ['All time', 'This month', 'Last month'];
 
   static const _filters = [
     AppStrings.all,
@@ -92,6 +94,13 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     if (catId != null) {
       out = out.where((e) => e.categoryId == catId).toList();
     }
+    if (_monthFilter != 0) {
+      final now = DateTime.now();
+      final m = _monthFilter == 1 ? now : DateTime(now.year, now.month - 1);
+      out = out
+          .where((e) => e.date.year == m.year && e.date.month == m.month)
+          .toList();
+    }
     if (_search.trim().isNotEmpty) {
       final q = _search.trim().toLowerCase();
       out = out
@@ -149,7 +158,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           mainAxisAlignment: alignment,
@@ -200,6 +209,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     final filtered = _applyFilters(all);
     final grouped = _groupByDate(filtered);
     final monthTotal = expenses.totalSpent;
+    final filteredTotal =
+        filtered.fold<double>(0.0, (s, e) => s + e.amount);
 
     return Scaffold(
       appBar: AppBar(
@@ -219,7 +230,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(0.10),
+                  color: AppColors.primaryIndigo.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
@@ -245,10 +256,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(0.06),
+                  color: AppColors.primaryIndigo.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                      color: AppColors.primaryIndigo.withOpacity(0.10)),
+                      color: AppColors.primaryIndigo.withValues(alpha: 0.10)),
                 ),
                 child: Row(
                   children: [
@@ -272,6 +283,56 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // ═══ MONTH FILTER + total of the visible list ═══
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Row(
+                children: [
+                  for (int i = 0; i < _monthFilters.length; i++) ...[
+                    GestureDetector(
+                      onTap: () {
+                        Haptics.selection();
+                        setState(() => _monthFilter = i);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: _monthFilter == i
+                              ? AppColors.primaryIndigo.withValues(alpha: 0.14)
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: _monthFilter == i
+                                ? AppColors.primaryIndigo
+                                : AppColorsOf.border(context),
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          _monthFilters[i],
+                          style:
+                              TextStyles.caption(context, weight: FontWeight.w700)
+                                  .copyWith(
+                            color: _monthFilter == i
+                                ? AppColors.primaryIndigo
+                                : AppColorsOf.secondaryText(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  const Spacer(),
+                  Text(
+                    '${filtered.isEmpty ? '' : '· '}${Formatters.money(filteredTotal)}',
+                    style: TextStyles.caption(context, weight: FontWeight.w700)
+                        .copyWith(color: AppColorsOf.secondaryText(context)),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 8),
@@ -611,7 +672,7 @@ Future<_RowAction?> _showRowActionSheet(
                 margin: const EdgeInsets.only(bottom: 14),
                 decoration: BoxDecoration(
                   color: AppColorsOf.tertiaryText(sheetContext)
-                      .withOpacity(0.3),
+                      .withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -679,8 +740,8 @@ Widget _sheetAction(
         // 48px+ rows keep the three options near the 44px tap minimum.
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          border: Border.all(color: color.withOpacity(0.20), width: 1),
+          color: color.withValues(alpha: 0.08),
+          border: Border.all(color: color.withValues(alpha: 0.20), width: 1),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
@@ -737,7 +798,7 @@ class _TransactionTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: category.color.withOpacity(0.14),
+                    color: category.color.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -800,32 +861,3 @@ class _TransactionTile extends StatelessWidget {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════
-// AnimatedCrossCross — smoothly shows/hides a child widget with a
-// crossfade + height animation. Used by _ExpandableTransactionTile.
-//
-// No longer referenced after the swipe-action-sheet rework, but kept
-// for reference (and possible reuse) — history is never deleted.
-// ═══════════════════════════════════════════════════════════════════
-class AnimatedCrossCross extends StatelessWidget {
-  final bool show;
-  final Widget child;
-
-  const AnimatedCrossCross({
-    super.key,
-    required this.show,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: show
-          ? child
-          : const SizedBox.shrink(),
-    );
-  }
-}

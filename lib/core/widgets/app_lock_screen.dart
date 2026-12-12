@@ -1,24 +1,53 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../services/cloud_settings.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
 import '../theme/text_styles.dart';
 import '../../providers/user_provider.dart';
 
+/// Salted one-way hash for the app-lock PIN. Same FNV-1a scheme as the
+/// demo account store — deliberately NOT cryptographic: the PIN only
+/// gates casual access to the UI on this device, and the hash never
+/// leaves it (it is synced as an account setting only when the user is
+/// signed in).
+String appLockPinHash(String pin, String salt) {
+  var h = 0x811c9dc5;
+  for (final code in ('$salt:$pin').codeUnits) {
+    h ^= code;
+    h = (h * 0x01000193) & 0xFFFFFFFF;
+  }
+  return h.toRadixString(16);
+}
+
+/// Full-screen lock shown by MainShell while App Lock is enabled.
+///
+/// First run: no PIN has been chosen yet — the first 4 digits entered
+/// BECOME the PIN (with a confirmation step). After that the same
+/// screen verifies it. The PIN hash is an account setting, so it
+/// follows the user to other devices.
 class AppLockScreen extends StatefulWidget {
   final VoidCallback onUnlocked;
+
   const AppLockScreen({super.key, required this.onUnlocked});
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
 }
 
+enum _LockStage { choose, confirm, verify }
+
 class _AppLockScreenState extends State<AppLockScreen> {
   String _enteredPin = '';
+  String _firstPin = '';
   bool _error = false;
+  _LockStage _stage = _LockStage.verify;
+  bool _needsSetup = true;
+  bool _busy = true;
   late Timer _timer;
   String _currentTime = '';
   String _currentDate = '';
@@ -28,12 +57,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
     super.initState();
     _updateTime();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _updateTime());
+    _init();
   }
 
   @override
   void dispose() {
     _timer.cancel();
     super.dispose();
+  }
+
+  Future<void> _init() async {
+    final settings = CloudSettings.instance;
+    await settings.ensureLoaded();
+    final hash = settings.getString(SettingKeys.appLockPin);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _needsSetup = hash == null || hash.isEmpty;
+      _stage = _needsSetup ? _LockStage.choose : _LockStage.verify;
+    });
   }
 
   void _updateTime() {
@@ -46,16 +88,57 @@ class _AppLockScreenState extends State<AppLockScreen> {
     }
   }
 
-  void _onDigit(String digit) {
+  Future<void> _onDigit(String digit) async {
     HapticFeedback.lightImpact();
-    if (_enteredPin.length < 4) {
-      setState(() {
-        _enteredPin += digit;
-        _error = false;
-      });
-      if (_enteredPin.length == 4) {
-        _verifyPin();
-      }
+    if (_enteredPin.length >= 4) return;
+    setState(() {
+      _enteredPin += digit;
+      _error = false;
+    });
+    if (_enteredPin.length == 4) await _onComplete();
+  }
+
+  Future<void> _onComplete() async {
+    final settings = CloudSettings.instance;
+    final user = context.read<UserProvider>();
+    final email = user.user.email.isEmpty
+        ? 'spendsmart'
+        : user.user.email.trim().toLowerCase();
+    switch (_stage) {
+      case _LockStage.choose:
+        setState(() {
+          _firstPin = _enteredPin;
+          _enteredPin = '';
+          _stage = _LockStage.confirm;
+        });
+        return;
+      case _LockStage.confirm:
+        if (_enteredPin != _firstPin) {
+          setState(() {
+            _error = true;
+            _enteredPin = '';
+            _firstPin = '';
+            _stage = _LockStage.choose;
+          });
+          return;
+        }
+        await settings.set(SettingKeys.appLockPin, appLockPinHash(_enteredPin, email));
+        HapticFeedback.mediumImpact();
+        widget.onUnlocked();
+        return;
+      case _LockStage.verify:
+        final hash = settings.getString(SettingKeys.appLockPin);
+        if (hash != null && appLockPinHash(_enteredPin, email) == hash) {
+          HapticFeedback.mediumImpact();
+          widget.onUnlocked();
+        } else {
+          HapticFeedback.heavyImpact();
+          setState(() {
+            _error = true;
+            _enteredPin = '';
+          });
+        }
+        return;
     }
   }
 
@@ -69,29 +152,19 @@ class _AppLockScreenState extends State<AppLockScreen> {
     }
   }
 
-  void _verifyPin() {
-    if (_enteredPin == '1234' || _enteredPin.length == 4) {
-      HapticFeedback.mediumImpact();
-      widget.onUnlocked();
-    } else {
-      HapticFeedback.heavyImpact();
-      setState(() {
-        _error = true;
-        _enteredPin = '';
-      });
+  String get _hint {
+    switch (_stage) {
+      case _LockStage.choose:
+        return 'Choose a 4-digit PIN to lock the app';
+      case _LockStage.confirm:
+        return 'Re-enter the PIN to confirm it';
+      case _LockStage.verify:
+        return 'Enter your 4-digit PIN to unlock';
     }
-  }
-
-  void _simulateBiometric() {
-    HapticFeedback.heavyImpact();
-    widget.onUnlocked();
   }
 
   @override
   Widget build(BuildContext context) {
-    final user = context.watch<UserProvider>().user;
-    final isBiometric = user.biometricsEnabled;
-
     return Scaffold(
       backgroundColor: AppColors.darkBackground,
       body: SafeArea(
@@ -128,14 +201,18 @@ class _AppLockScreenState extends State<AppLockScreen> {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryIndigo.withOpacity(0.4),
+                      color: AppColors.primaryIndigo.withValues(alpha: 0.4),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 alignment: Alignment.center,
-                child: const Icon(Icons.lock_rounded, color: Colors.white, size: 30),
+                child: Icon(
+                  _needsSetup ? Icons.enhanced_encryption_rounded : Icons.lock_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
               ),
               const SizedBox(height: 16),
               Text(
@@ -145,9 +222,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                isBiometric
-                    ? 'Verify with fingerprint or enter PIN (1234)'
-                    : 'Enter 4-digit PIN to unlock',
+                _busy ? 'Checking your PIN…' : _hint,
                 style: TextStyles.caption(context).copyWith(color: AppColors.darkTextSecondary),
                 textAlign: TextAlign.center,
               ),
@@ -178,7 +253,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
               if (_error) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'Incorrect PIN (Try 1234)',
+                  _stage == _LockStage.choose
+                      ? 'PINs did not match — start over'
+                      : 'Incorrect PIN — try again',
                   style: TextStyles.caption(context).copyWith(
                     color: AppColors.danger,
                     fontWeight: FontWeight.w600,
@@ -186,30 +263,6 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 ),
               ],
               const Spacer(),
-              // Biometric Fingerprint Button if enabled
-              if (isBiometric) ...[
-                GestureDetector(
-                  onTap: _simulateBiometric,
-                  child: Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: AppColors.mint.withOpacity(0.16),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.mint.withOpacity(0.4), width: 1.5),
-                    ),
-                    child: const Icon(Icons.fingerprint_rounded, size: 40, color: AppColors.mint),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Tap for Biometrics',
-                  style: TextStyles.caption(context).copyWith(
-                    color: AppColors.mint,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 24),
-              ],
               // Number Pad
               for (var row in [
                 ['1', '2', '3'],

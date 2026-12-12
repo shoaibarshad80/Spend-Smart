@@ -9,6 +9,8 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/staggered_entrance.dart';
+import '../../core/widgets/user_avatar.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/budget_provider.dart';
 import '../../providers/currency_provider.dart';
 import '../../providers/expense_provider.dart';
@@ -45,17 +47,7 @@ class ProfileScreen extends StatelessWidget {
     final notifPrefs = context.watch<NotifPrefsProvider>();
     final budget = context.watch<BudgetProvider>();
 
-    // ─── Initials calculation (handles single-word names) ───
-    final nameParts = user.fullName.trim().split(RegExp(r'\s+'));
-    final initials = nameParts.length >= 2
-        ? '${nameParts[0][0]}${nameParts[1][0]}'
-        : (nameParts.isNotEmpty && nameParts[0].length >= 2
-            ? nameParts[0].substring(0, 2)
-            : (nameParts.isNotEmpty && nameParts[0].isNotEmpty
-                ? nameParts[0][0]
-                : '?'))
-        .toUpperCase();
-
+    // Initials are computed by UserAvatar when no picture is set.
     final monthSpent = expenses.totalSpent;
     final txnCount = expenses.transactionCount;
     final goalsSaved = goals.totalSaved;
@@ -106,29 +98,10 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 68,
-                            height: 68,
-                            decoration: BoxDecoration(
-                              gradient: AppGradients.primaryButton,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: AppColors.primaryIndigo.withOpacity(0.3),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              initials,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+                          UserAvatar(
+                            fullName: user.fullName,
+                            avatarUrl: user.avatarUrl,
+                            size: 68,
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -148,7 +121,7 @@ class ProfileScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryIndigo.withOpacity(0.10),
+                              color: AppColors.primaryIndigo.withValues(alpha: 0.10),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -208,7 +181,7 @@ class ProfileScreen extends StatelessWidget {
                             width: 34,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: AppColors.mint.withOpacity(0.14),
+                              color: AppColors.mint.withValues(alpha: 0.14),
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
@@ -248,7 +221,7 @@ class ProfileScreen extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
-                                  color: AppColors.primaryIndigo.withOpacity(0.08),
+                                  color: AppColors.primaryIndigo.withValues(alpha: 0.08),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -381,7 +354,10 @@ class ProfileScreen extends StatelessWidget {
                 );
                 if (ok == true && context.mounted) {
                   Haptics.heavy();
-                  context.read<UserProvider>().logout();
+                  // Clear the AUTH session too — logging out used to only
+                  // reset the profile, so the splash gate logged the user
+                  // straight back in.
+                  await context.read<AuthProvider>().logout();
                   if (!context.mounted) return;
                   Navigator.of(context).pushAndRemoveUntil(
                     MaterialPageRoute(builder: (_) => const LoginScreen()),
@@ -428,7 +404,7 @@ class _ThemeQuickToggleSheet extends StatelessWidget {
             child: Container(
               width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: AppColorsOf.tertiaryText(context).withOpacity(0.3),
+                color: AppColorsOf.tertiaryText(context).withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -601,8 +577,8 @@ class _MenuItem extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      color.withOpacity(0.22),
-                      color.withOpacity(0.10),
+                      color.withValues(alpha: 0.22),
+                      color.withValues(alpha: 0.10),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(10),
@@ -655,12 +631,12 @@ class _LogOutButton extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              colors: [AppColors.danger, AppColors.danger.withOpacity(0.85)],
+              colors: [AppColors.danger, AppColors.danger.withValues(alpha: 0.85)],
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.danger.withOpacity(0.32),
+                color: AppColors.danger.withValues(alpha: 0.32),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
