@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/motion/app_logo.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_gradients.dart';
@@ -12,6 +13,8 @@ import '../../core/widgets/animated_money.dart';
 import '../../core/widgets/screen_entrance.dart';
 import '../../core/widgets/section_header.dart';
 import '../../core/widgets/staggered_entrance.dart';
+import '../../core/widgets/user_avatar.dart';
+import '../../models/user_profile.dart';
 import '../../data/sample_data.dart';
 import '../../models/category.dart';
 import '../../models/expense.dart';
@@ -98,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _appHeader(context, notif.unreadCount),
+                  _appHeader(context, notif.unreadCount, user),
                   const SizedBox(height: 14),
                   _greetingRow(context, greeting, user.fullName, spent, safeToSpend),
                 ]),
@@ -157,19 +160,10 @@ class _HomeScreenState extends State<HomeScreen> {
   // ────────────────────────────────────────────────────────────────
   // App header — logo + SpendSmart + tagline | bell + avatar
   // ────────────────────────────────────────────────────────────────
-  Widget _appHeader(BuildContext context, int unread) {
+  Widget _appHeader(BuildContext context, int unread, UserProfile user) {
     return Row(
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: const BoxDecoration(
-            gradient: AppGradients.primaryButton,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: const Icon(Icons.insights_rounded, color: Colors.white, size: 20),
-        ),
+        const AppLogo(size: 42, showGlow: false),
         const SizedBox(width: 10),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,24 +184,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        // ── Profile avatar — now TAPPABLE ──
-        // Switches to the Profile tab via the callback passed by MainShell.
-        // Falls back to a no-op if no callback (e.g. preview/test render).
+        // ── Profile avatar — shows Google/uploaded photo or initials ──
         GestureDetector(
           onTap: () {
             HapticFeedback.selectionClick();
             widget.onAvatarTap?.call();
           },
           behavior: HitTestBehavior.opaque,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              gradient: AppGradients.primaryButton,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: const Icon(Icons.person_rounded, color: Colors.white, size: 20),
+          child: UserAvatar(
+            fullName: user.fullName,
+            avatarUrl: user.avatarUrl,
+            size: 42,
           ),
         ),
       ],
@@ -225,7 +212,9 @@ class _HomeScreenState extends State<HomeScreen> {
     double spent,
     double safeToSpend,
   ) {
-    final firstName = fullName.split(' ').first;
+    final trimmed = fullName.trim();
+    final firstName =
+        trimmed.isEmpty ? 'There' : trimmed.split(RegExp(r'\s+')).first;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [

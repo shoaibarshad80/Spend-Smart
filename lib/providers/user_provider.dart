@@ -49,13 +49,56 @@ class UserProvider extends ChangeNotifier {
   }
 
   /// Replaces the prefs-backed profile with the cloud row once Supabase
-  /// is ready.
+  /// is ready, backfilling missing name/email/avatar from OAuth metadata
+  /// (e.g. Google sign-in).
   Future<void> _loadFromSupabase() async {
     final profile = await _repo.load();
+    final authUser = SupabaseService.instance.client?.auth.currentUser;
+    final meta = authUser?.userMetadata ?? const <String, dynamic>{};
+
+    String metaStr(List<String> keys) {
+      for (final k in keys) {
+        final v = meta[k];
+        if (v is String && v.trim().isNotEmpty) return v.trim();
+      }
+      return '';
+    }
+
+    final authEmail = authUser?.email?.trim() ?? '';
+    final authName = metaStr(const ['full_name', 'name', 'given_name']);
+    final authAvatar = metaStr(const ['avatar_url', 'picture']);
+
     if (profile != null) {
-      _user = profile;
+      final filled = profile.copyWith(
+        fullName: profile.fullName.isEmpty && authName.isNotEmpty
+            ? authName
+            : profile.fullName,
+        email: profile.email.isEmpty && authEmail.isNotEmpty
+            ? authEmail
+            : profile.email,
+        avatarUrl: profile.avatarUrl.isEmpty && authAvatar.isNotEmpty
+            ? authAvatar
+            : profile.avatarUrl,
+      );
+      _user = filled;
       _loaded = true;
-      unawaited(_saveAvatarUrl(profile.avatarUrl));
+      unawaited(_saveAvatarUrl(filled.avatarUrl));
+      if (filled.fullName != profile.fullName ||
+          filled.email != profile.email ||
+          filled.avatarUrl != profile.avatarUrl) {
+        unawaited(_repo.save(filled));
+      }
+      notifyListeners();
+    } else if (authUser != null) {
+      final seeded = UserProfile(
+        fullName: authName.isNotEmpty ? authName : authEmail,
+        email: authEmail,
+        avatarUrl: authAvatar,
+      );
+      _user = seeded;
+      _loaded = true;
+      unawaited(_saveAvatarUrl(seeded.avatarUrl));
+      unawaited(_repo.save(seeded));
       notifyListeners();
     }
   }
@@ -110,18 +153,24 @@ class UserProvider extends ChangeNotifier {
         return 'Image is too large — pick one under 5 MB';
       }
       const bucket = 'avatars';
-      final path = '$uid/avatar.jpg';
-      await client.storage.from(bucket).uploadBinary(
+      final path = '$uid/avatar';
+      await client.storage
+          .from(bucket)
+          .uploadBinary(
             path,
             bytes,
-            fileOptions: const FileOptions(cacheControl: '0', upsert: true),
+            fileOptions: FileOptions(
+              cacheControl: '0',
+              contentType: picked.mimeType ?? 'image/jpeg',
+              upsert: true,
+            ),
           );
       // Cache-bust so every device picks up the new picture.
       final url =
           '${client.storage.from(bucket).getPublicUrl(path)}?v=${DateTime.now().millisecondsSinceEpoch}';
       _user = _user.copyWith(avatarUrl: url);
-      _saveToPrefs();
-      _syncProfile();
+      await _saveToPrefs();
+      await _repo.save(_user);
       notifyListeners();
       return null;
     } on StorageException catch (e) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
+import '../../core/motion/app_logo.dart';
 import '../../core/motion/haptics.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -148,16 +149,7 @@ class GeneralSettingsScreen extends StatelessWidget {
                     context: context,
                     applicationName: 'SpendSmart',
                     applicationVersion: '1.0.0',
-                    applicationIcon: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryIndigo.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.savings_rounded,
-                          color: AppColors.primaryIndigo, size: 26),
-                    ),
+                    applicationIcon: const AppLogo(size: 48, showGlow: false),
                     children: const [
                       Text(
                           'A smart student budgeting companion — track expenses, income, budgets, goals and friend-money in one place.'),

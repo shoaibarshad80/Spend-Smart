@@ -41,6 +41,7 @@ class AuthProvider extends ChangeNotifier {
 
   String? _sessionEmail;
   String _cachedName = '';
+  String _avatarUrl = '';
   bool _setupDone = false;
   bool _ready = false;
   bool _cloudAccount = false;
@@ -68,6 +69,9 @@ class AuthProvider extends ChangeNotifier {
   /// unknown) — used to greet the user after a login without asking
   /// them to type their name again.
   String get accountName => _cachedName;
+
+  /// Avatar URL provided by OAuth (e.g. Google) when available.
+  String get accountAvatarUrl => _avatarUrl;
 
   Future<void> _restore() async {
     try {
@@ -123,6 +127,7 @@ class AuthProvider extends ChangeNotifier {
             _cloudAccount = false;
             _sessionEmail = null;
             _cachedName = '';
+            _avatarUrl = '';
             notifyListeners();
           }
           break;
@@ -135,10 +140,15 @@ class AuthProvider extends ChangeNotifier {
   Future<void> _adoptCloudUser(User? user) async {
     final email = user?.email?.trim().toLowerCase();
     if (email == null || email.isEmpty) return;
-    final changed = email != _sessionEmail || !_cloudAccount;
+    final avatar = _avatarFromUser(user!);
+    final changed =
+        email != _sessionEmail ||
+        !_cloudAccount ||
+        (avatar.isNotEmpty && avatar != _avatarUrl);
     _cloudAccount = true;
     _sessionEmail = email;
-    _cachedName = _displayName(user!);
+    _cachedName = _displayName(user);
+    if (avatar.isNotEmpty) _avatarUrl = avatar;
     try {
       final prefs = await SharedPreferences.getInstance();
       // Splash reads [sessionKey] directly — keep it in sync so the
@@ -148,15 +158,38 @@ class AuthProvider extends ChangeNotifier {
       // The in-memory session is still valid.
     }
     if (changed) {
-      // Seed the cloud profile only if this account doesn't have one yet,
-      // so returning users never overwrite their saved phone/occupation/avatar.
+      // Create the cloud profile or fill any missing Google details (name,
+      // email, profile photo) without overwriting user-edited fields.
       unawaited(() async {
         final repo = ProfileRepository();
-        if (await repo.load() == null) {
-          await repo.save(UserProfile(
-            fullName: _cachedName,
-            email: email,
-          ));
+        final existing = await repo.load();
+        if (existing == null) {
+          await repo.save(
+            UserProfile(
+              fullName: _cachedName,
+              email: email,
+              avatarUrl: _avatarUrl,
+            ),
+          );
+        } else {
+          final nextName = existing.fullName.isEmpty
+              ? _cachedName
+              : existing.fullName;
+          final nextEmail = existing.email.isEmpty ? email : existing.email;
+          final nextAvatar = existing.avatarUrl.isEmpty
+              ? _avatarUrl
+              : existing.avatarUrl;
+          if (nextName != existing.fullName ||
+              nextEmail != existing.email ||
+              nextAvatar != existing.avatarUrl) {
+            await repo.save(
+              existing.copyWith(
+                fullName: nextName,
+                email: nextEmail,
+                avatarUrl: nextAvatar,
+              ),
+            );
+          }
         }
       }());
       notifyListeners();
@@ -167,11 +200,22 @@ class AuthProvider extends ChangeNotifier {
   /// metadata set at sign-up (email/password) or provided by Google.
   String _displayName(User user) {
     final meta = user.userMetadata ?? const {};
-    for (final key in const ['full_name', 'name']) {
+    for (final key in const ['full_name', 'name', 'given_name']) {
       final value = meta[key];
       if (value is String && value.trim().isNotEmpty) return value.trim();
     }
     return user.email ?? '';
+  }
+
+  /// Best-effort profile picture URL from OAuth metadata (Google sets
+  /// `avatar_url` and/or `picture`).
+  String _avatarFromUser(User user) {
+    final meta = user.userMetadata ?? const {};
+    for (final key in const ['avatar_url', 'picture']) {
+      final value = meta[key];
+      if (value is String && value.trim().isNotEmpty) return value.trim();
+    }
+    return '';
   }
 
   /// Maps GoTrue errors to short, user-facing sentences.

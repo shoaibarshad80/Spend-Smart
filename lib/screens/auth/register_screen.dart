@@ -110,10 +110,14 @@ class _RegisterScreenState extends State<RegisterScreen>
     if (!auth.isLoggedIn) return;
     _awaitingOAuth = false;
     _handedOff = true;
-    context.read<UserProvider>().updateUser(UserProfile(
-          fullName: auth.accountName,
-          email: auth.sessionEmail ?? '',
-        ));
+    final userProv = context.read<UserProvider>();
+    if (!userProv.isLoaded && userProv.user.email.isEmpty) {
+      userProv.updateUser(UserProfile(
+        fullName: auth.accountName,
+        email: auth.sessionEmail ?? '',
+        avatarUrl: auth.accountAvatarUrl,
+      ));
+    }
     showPremiumSuccess(context).then((_) {
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(

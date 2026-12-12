@@ -95,6 +95,7 @@ class _LoginScreenState extends State<LoginScreen>
       userProv.updateUser(UserProfile(
         fullName: auth.accountName,
         email: auth.sessionEmail ?? '',
+        avatarUrl: auth.accountAvatarUrl,
       ));
     }
     await showPremiumSuccess(context);

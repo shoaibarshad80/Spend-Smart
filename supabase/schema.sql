@@ -210,11 +210,14 @@ insert into storage.buckets (id, name, public)
   on conflict (id) do update set public = true;
 
 drop policy if exists "avatar owner write" on storage.objects;
+drop policy if exists "avatar owner update" on storage.objects;
 drop policy if exists "avatar public read" on storage.objects;
 create policy "avatar owner write" on storage.objects
   for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatar owner update" on storage.objects
-  for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+  for update to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "avatar public read" on storage.objects
   for select using (bucket_id = 'avatars');
 

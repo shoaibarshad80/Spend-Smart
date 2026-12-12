@@ -6,7 +6,7 @@ import '../../core/motion/app_logo.dart';
 import '../../core/services/cloud_settings.dart';
 import '../../core/services/oauth_return_error.dart';
 import '../../core/services/supabase_service.dart';
-import '../../core/theme/app_gradients.dart';
+import '../../core/theme/app_colors.dart';
 import '../../providers/auth_provider.dart';
 import '../auth/forgot_password_screen.dart';
 import '../auth/login_screen.dart';
@@ -118,30 +118,87 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(gradient: AppGradients.splash),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF21184D),
+              Color(0xFF171A3F),
+              Color(0xFF0D1224),
+            ],
+          ),
+        ),
         child: SafeArea(
-          child: Center(
-            child: FadeTransition(
-              opacity: fade,
-              child: ScaleTransition(
-                scale: scale,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const AppLogo(size: 190, variant: AppLogoVariant.markOnly),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: Colors.white.withValues(alpha: 0.72),
-                      ),
+          child: Stack(
+            children: [
+              // Subtle brand glow keeps the logo distinct from the dark gradient.
+              Center(
+                child: Container(
+                  width: 280,
+                  height: 280,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: [
+                        AppColors.primaryPurple.withValues(alpha: 0.2),
+                        AppColors.primaryIndigo.withValues(alpha: 0.06),
+                        Colors.transparent,
+                      ],
+                      stops: const [0.0, 0.55, 1.0],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
+              Center(
+                child: FadeTransition(
+                  opacity: fade,
+                  child: ScaleTransition(
+                    scale: scale,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const AppLogo(
+                            size: 210,
+                            variant: AppLogoVariant.markOnly,
+                            showGlow: false,
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            'Track · Manage · Plan · Grow',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'PlusJakartaSans',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: 1.4,
+                              color: Colors.white.withValues(alpha: 0.72),
+                            ),
+                          ),
+                          const SizedBox(height: 36),
+                          SizedBox(
+                            width: 120,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                minHeight: 3,
+                                backgroundColor:
+                                    Colors.white.withValues(alpha: 0.10),
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  AppColors.primaryIndigo,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
