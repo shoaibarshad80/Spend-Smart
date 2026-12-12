@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/supabase_config.dart';
+import 'cloud_settings.dart';
 import 'sync_queue.dart';
+import '../../data/repositories/settings_repository.dart';
 
 /// Central access point for the Supabase client.
 ///
@@ -42,6 +44,8 @@ class SupabaseService {
     'ledger_entries',
     'profiles',
     'notifications',
+    // Preferences (savings plan, budget mode, theme, currency, …).
+    SettingsRepository.table,
   ];
 
   final StreamController<String> _tableChanges =
@@ -56,7 +60,7 @@ class SupabaseService {
     try {
       await Supabase.initialize(
         url: SupabaseConfig.url,
-        anonKey: SupabaseConfig.anonKey,
+        publishableKey: SupabaseConfig.anonKey,
         debug: false,
       );
       _ready = true;
@@ -99,7 +103,15 @@ class SupabaseService {
       // Sign-in nudge (see the doc comment above). Providers coalesce
       // these events with a debounce, so the burst is a single reload.
       client.auth.onAuthStateChange.listen((state) {
-        if (state.session == null) return;
+        if (state.session == null) {
+          // The account's session ended (sign-out, expiry, revocation).
+          // Its settings and cached data must not stay behind on this
+          // device for whoever signs in next.
+          if (state.event == AuthChangeEvent.signedOut) {
+            unawaited(CloudSettings.instance.resetForSignOut());
+          }
+          return;
+        }
         if (state.event != AuthChangeEvent.signedIn &&
             state.event != AuthChangeEvent.initialSession) {
           return;

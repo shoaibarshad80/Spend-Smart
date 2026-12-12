@@ -67,11 +67,11 @@ class _Providers extends StatelessWidget {
           // While prefs are loading, render a plain splash-less placeholder
           // so we don't flash the wrong theme.
           if (!theme.isLoaded) {
-            return MaterialApp(
+            return const MaterialApp(
               debugShowCheckedModeBanner: false,
               home: Material(
                 color: AppColors.lightBackground,
-                child: const Center(child: CircularProgressIndicator()),
+                child: Center(child: CircularProgressIndicator()),
               ),
             );
           }
@@ -107,11 +107,28 @@ class _ProviderLinksState extends State<_ProviderLinks> {
     final income = context.read<IncomeProvider>();
     final savings = context.read<SavingsProvider>();
     final budget = context.read<BudgetProvider>();
-    void recalc() => budget.autoAdjust(income.totalIn(), savings.monthlyAmount);
-    income.addListener(recalc);
-    savings.addListener(recalc);
-    // Sync once at startup so a stored income immediately produces the
-    // matching budget even if nothing changes during this session.
+    // Recalculate only once the account's savings plan and budget mode
+    // are known — otherwise a fixed budget from the cloud would be
+    // overwritten by a guess made before the settings arrived.
+    void recalc() {
+      if (!savings.isLoaded || !budget.isLoaded) return;
+      budget.autoAdjust(income.totalIn(), savings.monthlyAmount);
+    }
+
+    void maybeRecalc() {
+      recalc();
+      if (savings.isLoaded && budget.isLoaded) {
+        income.removeListener(maybeRecalc);
+        savings.removeListener(maybeRecalc);
+        budget.removeListener(maybeRecalc);
+        income.addListener(recalc);
+        savings.addListener(recalc);
+      }
+    }
+
+    income.addListener(maybeRecalc);
+    savings.addListener(maybeRecalc);
+    budget.addListener(maybeRecalc);
     recalc();
 
     // NEW: bind the smart notification engine. SmartAlerts listens to

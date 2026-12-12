@@ -5,8 +5,9 @@
 --   Dashboard → SQL Editor → New query → paste ALL → Run.
 --
 -- What you get
---   7 tables: profiles · expenses · budgets · goals · income_entries
---             · ledger_entries · notifications
+--   8 tables: profiles · expenses · budgets · goals · income_entries
+--             · ledger_entries · notifications · user_settings · user_settings
+--   plus the `avatars` storage bucket for profile pictures.
 --
 --   Every table carries a user_id column that is filled automatically
 --   with the signed-in user's id (auth.uid()), and Row Level Security
@@ -41,6 +42,7 @@ create table if not exists public.profiles (
   health_score int not null default 0,
   biometrics_enabled boolean not null default false,
   app_lock_enabled boolean not null default false,
+  avatar_url text not null default '',
   updated_at timestamptz not null default now(),
   primary key (id, user_id)
 );
@@ -122,6 +124,19 @@ create table if not exists public.notifications (
   primary key (id, user_id)
 );
 
+-- ---------- user_settings (per-user key/value preferences) ----------
+-- Account-level settings: theme, currency, language, notification
+-- toggles, savings plan, auto-budget switch, setup-done flag and the
+-- app-lock PIN hash. One row per setting; `value` is JSON so each key
+-- can store what it needs (bool, number or string).
+create table if not exists public.user_settings (
+  key text not null,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  value jsonb not null,
+  updated_at timestamptz not null default now(),
+  primary key (key, user_id)
+);
+
 -- ---------- indexes (every query is per-user) ----------
 create index if not exists expenses_user_date_idx        on public.expenses        (user_id, date desc);
 create index if not exists goals_user_created_idx        on public.goals           (user_id, created_at);
@@ -144,6 +159,7 @@ alter table public.goals           enable row level security;
 alter table public.income_entries  enable row level security;
 alter table public.ledger_entries  enable row level security;
 alter table public.notifications   enable row level security;
+alter table public.user_settings   enable row level security;
 
 drop policy if exists "own profiles rows"        on public.profiles;
 drop policy if exists "own expenses rows"        on public.expenses;
@@ -152,6 +168,7 @@ drop policy if exists "own goals rows"           on public.goals;
 drop policy if exists "own income_entries rows"  on public.income_entries;
 drop policy if exists "own ledger_entries rows"  on public.ledger_entries;
 drop policy if exists "own notifications rows"   on public.notifications;
+drop policy if exists "own user_settings rows"   on public.user_settings;
 
 create policy "own profiles rows" on public.profiles
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -167,6 +184,8 @@ create policy "own ledger_entries rows" on public.ledger_entries
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "own notifications rows" on public.notifications
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "own user_settings rows" on public.user_settings
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
 -- ============================================================
 -- Realtime — live multi-device sync (matches the app's channels)
@@ -178,6 +197,26 @@ do $$ begin alter publication supabase_realtime add table public.goals;         
 do $$ begin alter publication supabase_realtime add table public.income_entries; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.ledger_entries; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.notifications;  exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.user_settings;  exception when duplicate_object then null; end $$;
+
+-- ============================================================
+-- Storage — profile pictures (avatars bucket)
+-- Public read (anyone with the URL can view a small square photo),
+-- writes locked to the owner by user id folder.
+-- Run once; re-running is safe (drops + recreates the policies).
+-- ============================================================
+insert into storage.buckets (id, name, public)
+  values ('avatars', 'avatars', true)
+  on conflict (id) do update set public = true;
+
+drop policy if exists "avatar owner write" on storage.objects;
+drop policy if exists "avatar public read" on storage.objects;
+create policy "avatar owner write" on storage.objects
+  for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatar owner update" on storage.objects
+  for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatar public read" on storage.objects
+  for select using (bucket_id = 'avatars');
 
 -- ============================================================
 -- CHECKLIST — Continue with Google

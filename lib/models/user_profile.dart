@@ -1,4 +1,6 @@
-/// Local user profile with rich financial details and security settings.
+/// Local user profile. Everything starts blank: the real values are
+/// what the user registers/edits (or the Supabase `profiles` row once
+/// configured) — no mock data baked in.
 class UserProfile {
   final String fullName;
   final String email;
@@ -12,18 +14,23 @@ class UserProfile {
   final bool biometricsEnabled;
   final bool appLockEnabled;
 
+  /// Public URL of the profile picture (Supabase Storage), empty when
+  /// no picture has been uploaded.
+  final String avatarUrl;
+
   const UserProfile({
     required this.fullName,
     required this.email,
-    this.phone = '+92 300 1234567',
+    this.phone = '',
     this.memberTier = 'Smart Saver',
-    this.joinDate = 'October 2024',
-    this.monthlyIncome = 85000,
-    this.occupation = 'Software Engineer',
-    this.streakDays = 42,
-    this.healthScore = 88,
+    this.joinDate = '',
+    this.monthlyIncome = 0,
+    this.occupation = '',
+    this.streakDays = 0,
+    this.healthScore = 0,
     this.biometricsEnabled = false,
     this.appLockEnabled = false,
+    this.avatarUrl = '',
   });
 
   UserProfile copyWith({
@@ -38,6 +45,7 @@ class UserProfile {
     int? healthScore,
     bool? biometricsEnabled,
     bool? appLockEnabled,
+    String? avatarUrl,
   }) =>
       UserProfile(
         fullName: fullName ?? this.fullName,
@@ -51,5 +59,6 @@ class UserProfile {
         healthScore: healthScore ?? this.healthScore,
         biometricsEnabled: biometricsEnabled ?? this.biometricsEnabled,
         appLockEnabled: appLockEnabled ?? this.appLockEnabled,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
       );
 }

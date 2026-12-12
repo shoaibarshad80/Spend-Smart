@@ -40,6 +40,29 @@ class AppConstants {
   static const String keyNotifGoals = 'spendsmart.notif.goals';
   // NEW: weekly savings reminder toggle.
   static const String keyNotifSavings = 'spendsmart.notif.savings';
+  static const String keyLanguage = 'spendsmart.language';
+  // Monthly savings plan (see SavingsProvider).
+  static const String keySavingsEnabled = 'spendsmart.savings_enabled';
+  static const String keySavingsMonthly = 'spendsmart.savings_monthly';
+  // Auto-budget switch (see BudgetProvider).
+  static const String keyAutoBudget = 'spendsmart.auto_budget';
+  // First-run income/budget setup completed (see AuthProvider).
+  static const String keySetupDone = 'spendsmart.setup_done';
+  // App Lock PIN — a salted hash only, never the PIN itself.
+  static const String keyAppLockPin = 'spendsmart.app_lock_pin_hash';
+  // The account (user id) whose settings are mirrored on this device.
+  static const String keySettingsOwner = 'spendsmart.settings_owner';
+  // Device copies of account data. They are rebuilt from the cloud, so
+  // they are dropped when the user signs out.
+  static const String keyAvatar = 'spendsmart.avatar';
+  static const String keyAvatarToken = 'spendsmart.avatar_token';
+  static const List<String> cacheKeys = [
+    'income_job_monthly',
+    'income_other_entries',
+    'lend_borrow_entries',
+    keyAvatar,
+    keyAvatarToken,
+  ];
 
   // FAB / nav
   static const double fabSize = 58;

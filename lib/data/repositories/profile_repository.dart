@@ -45,6 +45,7 @@ class ProfileRepository {
         healthScore: (row['health_score'] as num? ?? 0).toInt(),
         biometricsEnabled: row['biometrics_enabled'] as bool? ?? false,
         appLockEnabled: row['app_lock_enabled'] as bool? ?? false,
+        avatarUrl: row['avatar_url'] as String? ?? '',
       );
     } catch (_) {
       return null;
@@ -81,6 +82,7 @@ class ProfileRepository {
     'health_score': u.healthScore,
     'biometrics_enabled': u.biometricsEnabled,
     'app_lock_enabled': u.appLockEnabled,
+    'avatar_url': u.avatarUrl,
     'updated_at': DateTime.now().toUtc().toIso8601String(),
   };
 }

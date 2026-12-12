@@ -57,9 +57,12 @@ class SyncQueue {
 
   // ---------- enqueue ----------
 
-  /// Queues an upsert of [row] into [table].
-  void enqueueUpsert(String table, Map<String, dynamic> row) {
-    _enqueue({'kind': 'upsert', 'table': table, 'row': row, 'key': row['id']});
+  /// Queues an upsert of [row] into [table]. Rows are matched by their
+  /// `id` column; a table whose key is something else (such as
+  /// `user_settings`) passes that value as [key] so two writes to the
+  /// same row replace each other instead of piling up.
+  void enqueueUpsert(String table, Map<String, dynamic> row, {String? key}) {
+    _enqueue({'kind': 'upsert', 'table': table, 'row': row, 'key': key ?? row['id']});
   }
 
   /// Queues a delete of the row with [id] from [table].
