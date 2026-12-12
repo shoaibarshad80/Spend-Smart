@@ -104,8 +104,14 @@ void main() {
       ));
       // The child should still be present.
       expect(find.text('Press'), findsOneWidget);
-      // No Transform.scale wrapper since reduceMotion is true.
-      expect(find.byType(Transform), findsNothing);
+      // No Transform.scale wrapper inside Pressable since reduceMotion is true.
+      expect(
+        find.descendant(
+          of: find.byType(Pressable),
+          matching: find.byType(Transform),
+        ),
+        findsNothing,
+      );
     });
   });
 

@@ -52,7 +52,7 @@ class CategorySelectionScreen extends StatelessWidget {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: c.color.withOpacity(0.14),
+                          color: c.color.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,

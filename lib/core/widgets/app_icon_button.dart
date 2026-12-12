@@ -86,7 +86,7 @@ class _AppIconButtonState extends State<AppIconButton>
             child: Icon(
               widget.icon,
               size: widget.iconSize,
-              color: enabled ? iconColor : iconColor.withOpacity(0.4),
+              color: enabled ? iconColor : iconColor.withValues(alpha: 0.4),
             ),
           ),
         ),

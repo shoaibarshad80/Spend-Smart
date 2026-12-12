@@ -105,7 +105,7 @@ class NotificationRepository {
     'body': n.body,
     'time_ago': n.timeAgo,
     'icon_codepoint': n.icon.codePoint,
-    'color_value': n.color.value,
+    'color_value': n.color.toARGB32(),
     'is_read': n.isRead,
   };
 
@@ -118,11 +118,26 @@ class NotificationRepository {
     title: row['title'] as String,
     body: row['body'] as String? ?? '',
     timeAgo: row['time_ago'] as String? ?? '',
-    icon: IconData(
-      (row['icon_codepoint'] as num).toInt(),
-      fontFamily: 'MaterialIcons',
-    ),
+    icon: _iconFromCodePoint((row['icon_codepoint'] as num).toInt()),
     color: Color((row['color_value'] as num).toInt()),
     isRead: row['is_read'] as bool? ?? false,
   );
+
+  // Constant icon lookup keeps Flutter's icon tree-shaker intact.
+  static IconData _iconFromCodePoint(int codePoint) {
+    for (final icon in _knownIcons) {
+      if (icon.codePoint == codePoint) return icon;
+    }
+    return Icons.notifications_rounded;
+  }
+
+  static const _knownIcons = <IconData>[
+    Icons.error_outline_rounded,
+    Icons.warning_amber_rounded,
+    Icons.pie_chart_outline_rounded,
+    Icons.savings_rounded,
+    Icons.emoji_events_rounded,
+    Icons.trending_up_rounded,
+    Icons.notifications_rounded,
+  ];
 }

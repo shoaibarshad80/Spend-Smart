@@ -65,9 +65,6 @@ class BillTextParser {
     'total amount',
   ];
 
-  // Looser total hints (word-boundary matched).
-  static const _totalWords = <String>['total', 'payable', 'due', 'amount'];
-
   // Currency markers — a number next to one of these is much more
   // likely to be money than, say, a table number.
   static const _currencyMarkers = <String>[

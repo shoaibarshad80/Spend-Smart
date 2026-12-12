@@ -152,7 +152,7 @@ class GeneralSettingsScreen extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.primaryIndigo.withOpacity(0.12),
+                        color: AppColors.primaryIndigo.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Icon(Icons.savings_rounded,
@@ -251,8 +251,8 @@ class _SettingsItem extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      color.withOpacity(0.22),
-                      color.withOpacity(0.10),
+                      color.withValues(alpha: 0.22),
+                      color.withValues(alpha: 0.10),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(10),
@@ -278,7 +278,7 @@ class _SettingsItem extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 color: onTap == null
-                    ? AppColorsOf.tertiaryText(context).withOpacity(0.4)
+                    ? AppColorsOf.tertiaryText(context).withValues(alpha: 0.4)
                     : AppColorsOf.tertiaryText(context),
                 size: 20,
               ),

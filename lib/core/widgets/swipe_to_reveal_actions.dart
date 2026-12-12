@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../core/motion/haptics.dart';
-import '../theme/app_colors.dart';
 
 /// Swipe-to-reveal-actions wrapper — a safer alternative to [Dismissible].
 ///
@@ -84,7 +83,6 @@ class _SwipeToRevealActionsState extends State<SwipeToRevealActions>
     // Only respond to LEFTWARD drags (negative deltaX).
     // Rightward drags are ignored — prevents conflicts with vertical scroll.
     if (details.delta.dx > 0 && !_isOpen) return;
-    final width = context.size?.width ?? 1.0;
     // Action area width = number of actions × ~80px each
     final actionWidth = (widget.actions.length * 80.0).clamp(80.0, 240.0);
     final fractionDelta = -details.delta.dx / actionWidth;
@@ -154,7 +152,7 @@ class _SwipeToRevealActionsState extends State<SwipeToRevealActions>
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                           colors: [
-                            a.color.withOpacity(0.85),
+                            a.color.withValues(alpha: 0.85),
                             a.color,
                           ],
                         ),

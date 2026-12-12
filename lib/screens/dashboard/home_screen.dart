@@ -281,7 +281,7 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryIndigo.withOpacity(0.32),
+            color: AppColors.primaryIndigo.withValues(alpha: 0.32),
             blurRadius: 28,
             offset: const Offset(0, 14),
           ),
@@ -295,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 Text(AppStrings.monthlyBudget,
                     style: TextStyles.label(context).copyWith(
-                        color: Colors.white.withOpacity(0.85))),
+                        color: Colors.white.withValues(alpha: 0.85))),
                 const SizedBox(height: 6),
                 // Display amount (hero)
                 AnimatedMoney(
@@ -311,7 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? '${Formatters.money(remaining)} left · $daysLeft days to go'
                         : '${Formatters.money(remaining.abs())} over budget',
                     style: TextStyles.caption(context, weight: FontWeight.w600)
-                        .copyWith(color: Colors.white.withOpacity(0.85))),
+                        .copyWith(color: Colors.white.withValues(alpha: 0.85))),
                 const SizedBox(height: 10),
                 // ── Spent + Remaining two-column row ──
                 // Restored at user request: explicit breakdown of spent
@@ -328,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(AppStrings.spentThisMonth,
                             style: TextStyles.label(context).copyWith(
-                                color: Colors.white.withOpacity(0.7),
+                                color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 10),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),
@@ -353,7 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ? AppStrings.remaining
                                 : 'Over budget',
                             style: TextStyles.label(context).copyWith(
-                                color: Colors.white.withOpacity(0.7),
+                                color: Colors.white.withValues(alpha: 0.7),
                                 fontSize: 10),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),
@@ -390,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: CircularProgressIndicator(
                     value: percent.clamp(0.0, 1.0),
                     strokeWidth: 8,
-                    backgroundColor: Colors.white.withOpacity(0.18),
+                    backgroundColor: Colors.white.withValues(alpha: 0.18),
                     valueColor: AlwaysStoppedAnimation<Color>(ringColor),
                   ),
                 ),
@@ -412,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   size: 22, color: Colors.white)),
                           Text('used',
                               style: TextStyles.caption(context).copyWith(
-                                  color: Colors.white.withOpacity(0.7),
+                                  color: Colors.white.withValues(alpha: 0.7),
                                   fontSize: 10)),
                         ],
                       ),
@@ -522,8 +522,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          t.$3.withOpacity(0.22),
-                          t.$3.withOpacity(0.10),
+                          t.$3.withValues(alpha: 0.22),
+                          t.$3.withValues(alpha: 0.10),
                         ],
                       ),
                       shape: BoxShape.circle,
@@ -622,7 +622,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: c.color.withOpacity(0.14),
+                          color: c.color.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -632,7 +632,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: c.color.withOpacity(0.14),
+                          color: c.color.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text('$pct%',
@@ -732,7 +732,7 @@ class _TransactionTile extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: category.color.withOpacity(0.14),
+                  color: category.color.withValues(alpha: 0.14),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -802,10 +802,6 @@ class _BellButton extends StatefulWidget {
 class _BellButtonState extends State<_BellButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _wiggle;
-  // Track the previous unread count to detect INCREASES (new notification
-  // arrived → wiggle once). Replaces the previous "wiggle every 4s forever"
-  // loop which was distracting and battery-draining.
-  int? _lastUnread;
 
   @override
   void initState() {
@@ -814,7 +810,6 @@ class _BellButtonState extends State<_BellButton>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _lastUnread = widget.unread;
     // Wiggle once shortly after mount if there are unread notifications.
     Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted &&
@@ -829,13 +824,12 @@ class _BellButtonState extends State<_BellButton>
   void didUpdateWidget(_BellButton oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Wiggle when the unread count INCREASES (new notification arrived).
-    if (widget.unread > (oldWidget.unread ?? 0) &&
+    if (widget.unread > oldWidget.unread &&
         !AppMotion.reduceMotion(context)) {
       Future.delayed(const Duration(milliseconds: 100), () {
         if (mounted) _wiggle.forward(from: 0);
       });
     }
-    _lastUnread = widget.unread;
   }
 
   @override

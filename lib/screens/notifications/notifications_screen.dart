@@ -51,14 +51,14 @@ class NotificationsScreen extends StatelessWidget {
                       child: GlassCard(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(14),
-                        customColor: n.isRead ? null : n.color.withOpacity(0.06),
+                        customColor: n.isRead ? null : n.color.withValues(alpha: 0.06),
                         child: Row(
                           children: [
                             Container(
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: n.color.withOpacity(0.14),
+                                color: n.color.withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               alignment: Alignment.center,

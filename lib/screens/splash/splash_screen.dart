@@ -161,14 +161,14 @@ class _SplashScreenState extends State<SplashScreen>
                   // White circle with logo
                   ScaleTransition(scale: CurvedAnimation(parent: _logo, curve: Motion.springOut),
                     child: FadeTransition(opacity: CurvedAnimation(parent: _logo, curve: Motion.easeOut),
-                      child: AppLogo(size: 90, variant: AppLogoVariant.markOnly))),
+                      child: const AppLogo(size: 90, variant: AppLogoVariant.markOnly))),
 
                   // Expanding ring pulse
                   AnimatedBuilder(animation: _rings, builder: (context, _) {
                     final t = _rings.value;
                     return Opacity(opacity: (1 - t).clamp(0.0, 1.0),
                       child: Container(width: 90 + t * 60, height: 90 + t * 60,
-                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withOpacity(0.3 * (1 - t)), width: 2))));
+                        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.3 * (1 - t)), width: 2))));
                   }),
                 ])),
 
@@ -183,14 +183,14 @@ class _SplashScreenState extends State<SplashScreen>
 
                 // Tagline
                 FadeTransition(opacity: CurvedAnimation(parent: _text, curve: const Interval(0.3, 1.0, curve: Motion.easeOut)),
-                  child: Text('Track · Plan · Achieve', style: TextStyles.body(context).copyWith(color: Colors.white.withOpacity(0.85), letterSpacing: 2, fontSize: 13))),
+                  child: Text('Track · Plan · Achieve', style: TextStyles.body(context).copyWith(color: Colors.white.withValues(alpha: 0.85), letterSpacing: 2, fontSize: 13))),
 
                 const Spacer(flex: 1),
 
                 // Progress indicator
                 FadeTransition(opacity: CurvedAnimation(parent: _progress, curve: Motion.easeOut),
                   child: SizedBox(width: 28, height: 28,
-                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white.withOpacity(0.7)))),
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white.withValues(alpha: 0.7)))),
 
                 const Spacer(flex: 1),
               ]),
@@ -208,11 +208,11 @@ class _SplashScreenState extends State<SplashScreen>
     return Positioned.fill(
       child: Stack(children: [
         Positioned(top: 100, left: -40,
-          child: _floatingCircle(120, AppColors.primaryPurple.withOpacity(0.08), _rings)),
+          child: _floatingCircle(120, AppColors.primaryPurple.withValues(alpha: 0.08), _rings)),
         Positioned(bottom: 200, right: -30,
-          child: _floatingCircle(80, AppColors.mint.withOpacity(0.06), _rings)),
+          child: _floatingCircle(80, AppColors.mint.withValues(alpha: 0.06), _rings)),
         Positioned(top: 300, right: 60,
-          child: _floatingCircle(50, Colors.white.withOpacity(0.04), _rings)),
+          child: _floatingCircle(50, Colors.white.withValues(alpha: 0.04), _rings)),
       ]),
     );
   }
@@ -232,21 +232,21 @@ class _OrbitalRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2;
     final paint = Paint()
-      ..color = Colors.white.withOpacity(0.15)
+      ..color = Colors.white.withValues(alpha: 0.15)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawCircle(center, radius, paint);
 
     // Dashed orbit
     final dashPaint = Paint()
-      ..color = Colors.white.withOpacity(0.08)
+      ..color = Colors.white.withValues(alpha: 0.08)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     canvas.drawCircle(center, radius * 0.85, dashPaint);
     canvas.drawCircle(center, radius * 0.7, dashPaint);
 
     // Small orbiting dot
-    final dotPaint = Paint()..color = Colors.white.withOpacity(0.4)..style = PaintingStyle.fill;
+    final dotPaint = Paint()..color = Colors.white.withValues(alpha: 0.4)..style = PaintingStyle.fill;
     canvas.drawCircle(Offset(center.dx + radius, center.dy), 3, dotPaint);
   }
 

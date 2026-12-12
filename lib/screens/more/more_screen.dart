@@ -4,7 +4,6 @@ import '../../core/constants/app_strings.dart';
 import '../../core/motion/haptics.dart';
 import '../../core/services/export/csv_export.dart' show buildTransactionsCsv, exportCsvFile;
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/app_back_button.dart';
@@ -396,8 +395,7 @@ class _MenuItem extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.onTap,
-    this.isDanger = false,
-  });
+  }) : isDanger = false;
 
   @override
   Widget build(BuildContext context) {
@@ -417,8 +415,8 @@ class _MenuItem extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      color.withOpacity(0.22),
-                      color.withOpacity(0.10),
+                      color.withValues(alpha: 0.22),
+                      color.withValues(alpha: 0.10),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(10),
@@ -449,7 +447,7 @@ class _MenuItem extends StatelessWidget {
               const SizedBox(width: 8),
               Icon(Icons.chevron_right_rounded,
                   color: isDanger
-                      ? AppColors.danger.withOpacity(0.4)
+                      ? AppColors.danger.withValues(alpha: 0.4)
                       : AppColorsOf.tertiaryText(context),
                   size: 20),
             ],
@@ -480,13 +478,13 @@ class _LogOutButton extends StatelessWidget {
               end: Alignment.centerRight,
               colors: [
                 AppColors.danger,
-                AppColors.danger.withOpacity(0.85),
+                AppColors.danger.withValues(alpha: 0.85),
               ],
             ),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.danger.withOpacity(0.32),
+                color: AppColors.danger.withValues(alpha: 0.32),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),

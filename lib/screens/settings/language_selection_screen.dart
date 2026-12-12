@@ -49,7 +49,7 @@ class LanguageSelectionScreen extends StatelessWidget {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                             colors: [
-                              AppColors.primaryIndigo.withOpacity(0.12),
+                              AppColors.primaryIndigo.withValues(alpha: 0.12),
                               AppColorsOf.card(context),
                             ],
                           )

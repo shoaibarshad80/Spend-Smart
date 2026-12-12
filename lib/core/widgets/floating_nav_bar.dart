@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_gradients.dart';
-import '../theme/text_styles.dart';
 import '../constants/app_constants.dart';
 
 /// Floating pill bottom navigation with:
@@ -44,7 +43,7 @@ class FloatingNavBar extends StatelessWidget {
                 child: Container(
                   height: AppConstants.navBarHeight,
                   decoration: BoxDecoration(
-                    color: surfaceColor.withOpacity(0.85),
+                    color: surfaceColor.withValues(alpha: 0.85),
                     borderRadius:
                         BorderRadius.circular(AppConstants.navBarHeight / 2),
                     border: isDark
@@ -70,7 +69,7 @@ class FloatingNavBar extends StatelessWidget {
                         ),
                       ),
                       // Gap for FAB
-                      SizedBox(width: AppConstants.fabSize + 8),
+                      const SizedBox(width: AppConstants.fabSize + 8),
                       Expanded(
                         child: _NavSlot(
                           label: 'Analytics',
@@ -143,7 +142,7 @@ class _NavSlotState extends State<_NavSlot>
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = AppColors.primaryIndigo;
+    const activeColor = AppColors.primaryIndigo;
     final inactiveColor = AppColorsOf.secondaryText(context);
     final color = widget.selected ? activeColor : inactiveColor;
 
@@ -182,7 +181,7 @@ class _NavSlotState extends State<_NavSlot>
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: widget.selected
-                      ? AppColors.primaryIndigo.withOpacity(0.14)
+                      ? AppColors.primaryIndigo.withValues(alpha: 0.14)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -240,10 +239,10 @@ class _FabButton extends StatelessWidget {
       child: Container(
         width: AppConstants.fabSize,
         height: AppConstants.fabSize,
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           gradient: AppGradients.fab,
           shape: BoxShape.circle,
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
               color: Color(0x40635BFF),
               blurRadius: 20,

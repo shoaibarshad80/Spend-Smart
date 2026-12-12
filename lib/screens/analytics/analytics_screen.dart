@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/motion/haptics.dart';
@@ -14,7 +13,6 @@ import '../../core/widgets/app_back_button.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/screen_entrance.dart';
-import '../../data/sample_data.dart';
 import '../../providers/expense_provider.dart';
 
 enum AnalyticsPeriod { daily, weekly, monthly }
@@ -276,7 +274,7 @@ class _SummaryCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.14),
+                    color: color.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(icon, color: color, size: 14),
@@ -378,7 +376,7 @@ class _SpendingAreaChartState extends State<_SpendingAreaChart> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primaryIndigo.withOpacity(0.06),
+            AppColors.primaryIndigo.withValues(alpha: 0.06),
             AppColorsOf.card(context),
             AppColorsOf.card(context),
           ],
@@ -406,7 +404,7 @@ class _SpendingAreaChartState extends State<_SpendingAreaChart> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(0.10),
+                  color: AppColors.primaryIndigo.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.auto_graph_rounded,
@@ -529,8 +527,8 @@ class _SpendingAreaChartState extends State<_SpendingAreaChart> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          AppColors.primaryIndigo.withOpacity(0.24),
-                          AppColors.primaryIndigo.withOpacity(0.0),
+                          AppColors.primaryIndigo.withValues(alpha: 0.24),
+                          AppColors.primaryIndigo.withValues(alpha: 0.0),
                         ],
                       ),
                     ),
@@ -655,7 +653,7 @@ class _BreakdownDonutState extends State<_BreakdownDonut> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primaryPurple.withOpacity(0.06),
+            AppColors.primaryPurple.withValues(alpha: 0.06),
             AppColorsOf.card(context),
             AppColorsOf.card(context),
           ],
@@ -838,7 +836,7 @@ class _InsightCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassCard(
       padding: const EdgeInsets.all(14),
-      customColor: color.withOpacity(0.06),
+      customColor: color.withValues(alpha: 0.06),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -846,7 +844,7 @@ class _InsightCard extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.18),
+              color: color.withValues(alpha: 0.18),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -940,7 +938,7 @@ class _PeriodBarChartState extends State<_PeriodBarChart> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primaryIndigo.withOpacity(0.06),
+            AppColors.primaryIndigo.withValues(alpha: 0.06),
             AppColorsOf.card(context),
             AppColorsOf.card(context),
           ],
@@ -968,7 +966,7 @@ class _PeriodBarChartState extends State<_PeriodBarChart> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(0.10),
+                  color: AppColors.primaryIndigo.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(widget.icon,
@@ -1001,13 +999,13 @@ class _PeriodBarChartState extends State<_PeriodBarChart> {
                           toY: _showData ? widget.data[i].value : 0,
                           color: i == safeActiveIdx && maxVal > 0
                               ? AppColors.primaryIndigo
-                              : AppColors.primaryIndigo.withOpacity(0.32),
+                              : AppColors.primaryIndigo.withValues(alpha: 0.32),
                           width: widget.isWeekly ? 36 : 28,
                           borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(8)),
                           backDrawRodData: BackgroundBarChartRodData(
                             toY: safeMax,
-                            color: AppColors.primaryIndigo.withOpacity(0.05),
+                            color: AppColors.primaryIndigo.withValues(alpha: 0.05),
                             show: true,
                           ),
                         ),

@@ -32,7 +32,7 @@ class ProgressBar extends StatelessWidget {
               Container(
                 height: height,
                 color: trackColor ??
-                    AppColors.primaryIndigo.withOpacity(0.12),
+                    AppColors.primaryIndigo.withValues(alpha: 0.12),
               ),
               // Fill = fraction of the bar's OWN width. (Was screen width —
               // any bar narrower than the screen rendered a full fill long
@@ -84,7 +84,7 @@ class ProgressBarFraction extends StatelessWidget {
                 height: height,
                 width: constraints.maxWidth,
                 color: trackColor ??
-                    AppColors.primaryIndigo.withOpacity(0.12),
+                    AppColors.primaryIndigo.withValues(alpha: 0.12),
               ),
               AnimatedContainer(
                 duration: AppConstants.durMed,

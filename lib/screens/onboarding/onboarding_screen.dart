@@ -102,7 +102,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           color: _page == i
                               ? null
                               : AppColorsOf.tertiaryText(context)
-                                  .withOpacity(0.4),
+                                  .withValues(alpha: 0.4),
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -164,12 +164,12 @@ class _OnboardPage extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [color, color.withOpacity(0.7)],
+                colors: [color, color.withValues(alpha: 0.7)],
               ),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: color.withOpacity(0.35),
+                  color: color.withValues(alpha: 0.35),
                   blurRadius: 28,
                   offset: const Offset(0, 18),
                 ),

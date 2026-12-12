@@ -11,7 +11,7 @@ Future<CsvExportResult> exportCsvFile(String filename, String csv) async {
   final url = html.Url.createObjectUrlFromBlob(blob);
   // `download` attribute makes the browser save the file instead of
   // navigating to it. The anchor is never attached to the DOM.
-  final anchor = html.AnchorElement(href: url)
+  html.AnchorElement(href: url)
     ..setAttribute('download', filename)
     ..click();
   html.Url.revokeObjectUrl(url);

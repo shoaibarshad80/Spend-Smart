@@ -33,7 +33,7 @@ class CategoryChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: selected
-                ? color.withOpacity(0.14)
+                ? color.withValues(alpha: 0.14)
                 : AppColorsOf.card(context),
             border: Border.all(
               color: selected ? color : AppColorsOf.border(context),

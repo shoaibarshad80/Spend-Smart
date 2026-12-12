@@ -90,7 +90,7 @@ class _EmptyStateState extends State<EmptyState>
                   width: 96,
                   height: 96,
                   decoration: BoxDecoration(
-                    color: c.withOpacity(0.10),
+                    color: c.withValues(alpha: 0.10),
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
@@ -98,7 +98,7 @@ class _EmptyStateState extends State<EmptyState>
                     width: 64,
                     height: 64,
                     decoration: BoxDecoration(
-                      color: c.withOpacity(0.16),
+                      color: c.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -145,7 +145,7 @@ class _EmptyStateState extends State<EmptyState>
               width: 96,
               height: 96,
               decoration: BoxDecoration(
-                color: c.withOpacity(0.10),
+                color: c.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -153,7 +153,7 @@ class _EmptyStateState extends State<EmptyState>
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: c.withOpacity(0.16),
+                  color: c.withValues(alpha: 0.16),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,

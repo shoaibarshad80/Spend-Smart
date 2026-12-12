@@ -86,7 +86,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                       ? 'We sent a reset link to ${_emailCtrl.text.isEmpty ? "your email" : _emailCtrl.text.trim()}.'
                       : 'Enter your email and we will send you a reset link.',
                   style: TextStyles.body(context,
-                      color: Colors.white.withOpacity(0.7)),
+                      color: Colors.white.withValues(alpha: 0.7)),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -166,7 +166,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: AppColors.mint.withOpacity(0.18),
+                color: AppColors.mint.withValues(alpha: 0.18),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -190,7 +190,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         Text(
           'Check your inbox and follow the instructions to reset your password. The link will expire in 30 minutes.',
           style: TextStyles.caption(context)
-              .copyWith(color: Colors.white.withOpacity(0.7)),
+              .copyWith(color: Colors.white.withValues(alpha: 0.7)),
         ),
         const SizedBox(height: AuthSpacing.lg),
         MorphingLoadingButton(

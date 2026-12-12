@@ -57,7 +57,7 @@ class AuthGlassContainer extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.20),
+            color: Colors.black.withValues(alpha: 0.20),
             blurRadius: 32,
             offset: const Offset(0, 14),
           ),
@@ -188,8 +188,8 @@ class AuthSocialCircle extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.08),
-            border: Border.all(color: Colors.white.withOpacity(0.18)),
+            color: Colors.white.withValues(alpha: 0.08),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -260,11 +260,11 @@ class _AuthPasswordFieldState extends State<AuthPasswordField> {
           decoration: InputDecoration(
             hintText: widget.hint ?? '••••••••',
             hintStyle: TextStyle(
-              color: AppColors.darkTextSecondary.withOpacity(0.45),
+              color: AppColors.darkTextSecondary.withValues(alpha: 0.45),
               fontSize: 16,
               letterSpacing: 4,
             ),
-            prefixIcon: Icon(
+            prefixIcon: const Icon(
               Icons.lock_outline_rounded,
               size: 20,
               color: AppColors.darkTextSecondary,
@@ -303,10 +303,10 @@ class AuthBackButton extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.10),
+            color: Colors.white.withValues(alpha: 0.10),
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.white.withOpacity(0.18),
+              color: Colors.white.withValues(alpha: 0.18),
               width: 1,
             ),
           ),
@@ -348,7 +348,7 @@ class AuthFloatingLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryIndigo.withOpacity(0.4),
+            color: AppColors.primaryIndigo.withValues(alpha: 0.4),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -419,7 +419,7 @@ class AuthScreenScaffold extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: [
-                            AppColors.primaryIndigo.withOpacity(0.15),
+                            AppColors.primaryIndigo.withValues(alpha: 0.15),
                             Colors.transparent,
                           ],
                           stops: const [0.3, 1.0],
@@ -485,7 +485,7 @@ class AuthDividerRow extends StatelessWidget {
       children: [
         Expanded(
           child: Divider(
-            color: Colors.white.withOpacity(0.18),
+            color: Colors.white.withValues(alpha: 0.18),
             height: 1,
           ),
         ),
@@ -494,12 +494,12 @@ class AuthDividerRow extends StatelessWidget {
           child: Text(
             label,
             style: TextStyles.caption(context)
-                .copyWith(color: Colors.white.withOpacity(0.6)),
+                .copyWith(color: Colors.white.withValues(alpha: 0.6)),
           ),
         ),
         Expanded(
           child: Divider(
-            color: Colors.white.withOpacity(0.18),
+            color: Colors.white.withValues(alpha: 0.18),
             height: 1,
           ),
         ),
@@ -568,7 +568,7 @@ class AuthTextField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
-              color: AppColors.darkTextSecondary.withOpacity(0.45),
+              color: AppColors.darkTextSecondary.withValues(alpha: 0.45),
               fontSize: 14,
             ),
             prefixIcon: prefixIcon != null
@@ -628,7 +628,7 @@ class AuthHeader extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           subtitle,
-          style: TextStyles.body(context, color: Colors.white.withOpacity(0.7)),
+          style: TextStyles.body(context, color: Colors.white.withValues(alpha: 0.7)),
           textAlign: TextAlign.center,
         ),
       ],
@@ -657,8 +657,8 @@ class AuthFooterLink extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.06),
-          border: Border.all(color: Colors.white.withOpacity(0.15)),
+          color: Colors.white.withValues(alpha: 0.06),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
           borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
@@ -671,13 +671,13 @@ class AuthFooterLink extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.6),
+                    color: Colors.white.withValues(alpha: 0.6),
                   ),
                   children: [
                     TextSpan(text: '$prompt '),
                     TextSpan(
                       text: action,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
                       ),
@@ -851,7 +851,7 @@ class AuthTermsRow extends StatelessWidget {
               padding: const EdgeInsets.only(top: 1),
               child: RichText(
                 text: TextSpan(
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontFamily: 'PlusJakartaSans',
                     fontSize: 12,
                     color: AppColors.darkTextSecondary,
@@ -861,7 +861,7 @@ class AuthTermsRow extends StatelessWidget {
                     TextSpan(text: promptText),
                     TextSpan(
                       text: termsLabel,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppColors.primaryIndigo,
                         fontWeight: FontWeight.w700,
                       ),
@@ -871,7 +871,7 @@ class AuthTermsRow extends StatelessWidget {
                     TextSpan(text: conjunctionText),
                     TextSpan(
                       text: privacyLabel,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: AppColors.primaryIndigo,
                         fontWeight: FontWeight.w700,
                       ),

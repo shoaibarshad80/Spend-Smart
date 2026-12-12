@@ -71,19 +71,19 @@ class _ModernIconBadgeState extends State<ModernIconBadge>
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            c.withOpacity(isDark ? 0.32 : 0.22),
-            c.withOpacity(isDark ? 0.12 : 0.08),
+            c.withValues(alpha: isDark ? 0.32 : 0.22),
+            c.withValues(alpha: isDark ? 0.12 : 0.08),
           ],
         ),
         borderRadius: BorderRadius.circular(widget.borderRadius),
         border: Border.all(
-          color: c.withOpacity(isDark ? 0.45 : 0.35),
+          color: c.withValues(alpha: isDark ? 0.45 : 0.35),
           width: 1.2,
         ),
         boxShadow: widget.showGlow
             ? [
                 BoxShadow(
-                  color: c.withOpacity(isDark ? 0.30 : 0.20),
+                  color: c.withValues(alpha: isDark ? 0.30 : 0.20),
                   blurRadius: widget.size * 0.35,
                   offset: Offset(0, widget.size * 0.12),
                 ),

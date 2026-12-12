@@ -44,7 +44,7 @@ class CurrencySelectionScreen extends StatelessWidget {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  AppColors.primaryIndigo.withOpacity(0.10),
+                                  AppColors.primaryIndigo.withValues(alpha: 0.10),
                                   AppColorsOf.card(context),
                                 ],
                               )
@@ -69,12 +69,12 @@ class CurrencySelectionScreen extends StatelessWidget {
                                 end: Alignment.bottomRight,
                                 colors: sel
                                     ? [
-                                        AppColors.primaryIndigo.withOpacity(0.24),
-                                        AppColors.primaryPurple.withOpacity(0.14),
+                                        AppColors.primaryIndigo.withValues(alpha: 0.24),
+                                        AppColors.primaryPurple.withValues(alpha: 0.14),
                                       ]
                                     : [
-                                        AppColorsOf.tertiaryText(context).withOpacity(0.16),
-                                        AppColorsOf.tertiaryText(context).withOpacity(0.08),
+                                        AppColorsOf.tertiaryText(context).withValues(alpha: 0.16),
+                                        AppColorsOf.tertiaryText(context).withValues(alpha: 0.08),
                                       ],
                               ),
                               borderRadius: BorderRadius.circular(14),

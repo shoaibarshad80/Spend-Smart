@@ -52,7 +52,7 @@ class ConfirmDialog extends StatelessWidget {
           ? Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: accent.withOpacity(0.14),
+                color: accent.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(icon, color: accent, size: 26),

@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -407,7 +406,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.mint.withOpacity(0.18)
+              ? AppColors.mint.withValues(alpha: 0.18)
               : AppColorsOf.card(context),
           border: Border.all(
             color: selected ? AppColors.mint : AppColorsOf.border(context),
@@ -447,7 +446,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.warning.withOpacity(0.12),
+        color: AppColors.warning.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -478,7 +477,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         color: AppColorsOf.card(context),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: AppColors.primaryIndigo.withOpacity(0.3),
+          color: AppColors.primaryIndigo.withValues(alpha: 0.3),
           width: 1.5,
         ),
       ),
@@ -489,11 +488,11 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.primaryIndigo.withOpacity(0.14),
+              color: AppColors.primaryIndigo.withValues(alpha: 0.14),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(
+            child: const Icon(
               Icons.document_scanner_rounded,
               size: 32,
               color: AppColors.primaryIndigo,
@@ -545,7 +544,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
           if (_scanning)
             Positioned.fill(
               child: Container(
-                color: Colors.black.withOpacity(0.55),
+                color: Colors.black.withValues(alpha: 0.55),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -565,7 +564,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                     Text(
                       'Extracting merchant, amount, and date',
                       style: TextStyles.caption(context)
-                          .copyWith(color: Colors.white.withOpacity(0.7)),
+                          .copyWith(color: Colors.white.withValues(alpha: 0.7)),
                     ),
                   ],
                 ),
@@ -589,7 +588,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: color.withOpacity(0.08),
+      color: color.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -600,7 +599,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            border: Border.all(color: color.withOpacity(0.35)),
+            border: Border.all(color: color.withValues(alpha: 0.35)),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
@@ -609,7 +608,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: color.withOpacity(0.14),
+                  color: color.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
@@ -662,8 +661,8 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
           decoration: BoxDecoration(
-            color: color.withOpacity(0.10),
-            border: Border.all(color: color.withOpacity(0.35), width: 1.5),
+            color: color.withValues(alpha: 0.10),
+            border: Border.all(color: color.withValues(alpha: 0.35), width: 1.5),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
@@ -700,12 +699,12 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
         color: AppColorsOf.card(context),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: AppColors.mint.withOpacity(0.5),
+          color: AppColors.mint.withValues(alpha: 0.5),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.mint.withOpacity(0.18),
+            color: AppColors.mint.withValues(alpha: 0.18),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -720,7 +719,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: AppColors.mint.withOpacity(0.18),
+                  color: AppColors.mint.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -762,7 +761,7 @@ class _ReceiptScannerScreenState extends State<ReceiptScannerScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: c.color.withOpacity(0.14),
+                color: c.color.withValues(alpha: 0.14),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,

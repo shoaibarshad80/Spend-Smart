@@ -101,16 +101,16 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
           partialResults: true,
           cancelOnError: true,
           listenFor: const Duration(seconds: 12),
+          // Auto-off: after 3 seconds of silence the engine stops by
+          // itself, the 'notListening' status fires and the screen closes
+          // out — the user never has to tap Stop.
+          pauseFor: const Duration(seconds: 3),
+          localeId: 'en_US',
         ),
-        // Auto-off: after 3 seconds of silence the engine stops by
-        // itself, the 'notListening' status fires and the screen closes
-        // out — the user never has to tap Stop.
-        pauseFor: const Duration(seconds: 3),
         onSoundLevelChange: (db) {
           if (!mounted) return;
           setState(() => _soundLevel = (db.clamp(0, 30)) / 30);
         },
-        localeId: 'en_US',
       );
     } catch (_) {
       // initialize/listen can throw when the browser has no speech API
@@ -241,7 +241,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                           width: 160,
                           height: 160,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryIndigo.withOpacity(
+                            color: AppColors.primaryIndigo.withValues(alpha: 
                               halo * 0.55,
                             ),
                             shape: BoxShape.circle,
@@ -251,7 +251,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                           width: 120,
                           height: 120,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryIndigo.withOpacity(
+                            color: AppColors.primaryIndigo.withValues(alpha: 
                               halo * 0.75,
                             ),
                             shape: BoxShape.circle,
@@ -267,7 +267,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: AppColors.primaryIndigo
-                                    .withOpacity((1 - breathe) * 0.40),
+                                    .withValues(alpha: (1 - breathe) * 0.40),
                                 width: 2,
                               ),
                             ),
@@ -345,7 +345,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                     Expanded(
                       child: OutlinedButton(
                         onPressed: _start,
-                        child: Text(AppStrings.voiceTryAgain),
+                        child: const Text(AppStrings.voiceTryAgain),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -362,7 +362,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
               ] else if (_state == _VoiceState.listening) ...[
                 OutlinedButton(
                   onPressed: _stopListening,
-                  child: Text(AppStrings.voiceStop),
+                  child: const Text(AppStrings.voiceStop),
                 ),
               ] else if (_state == _VoiceState.idle) ...[
                 PrimaryButton(
@@ -373,7 +373,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
               ] else ...[
                 OutlinedButton(
                   onPressed: _start,
-                  child: Text(AppStrings.voiceTryAgain),
+                  child: const Text(AppStrings.voiceTryAgain),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -407,7 +407,7 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.14),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -459,8 +459,8 @@ class _VoiceEntryScreenState extends State<VoiceEntryScreen>
                                 0.65 * math.sin(t + i * 1.1).abs()))
                     .clamp(8.0, 52.0),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryIndigo.withOpacity(
-                    0.45 + (level * 0.55).clamp(0.0, 0.5),
+                  color: AppColors.primaryIndigo.withValues(
+                    alpha: 0.45 + (level * 0.55).clamp(0.0, 0.5),
                   ),
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -536,7 +536,7 @@ class _ResultCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: cat.color.withOpacity(0.14),
+              color: cat.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,

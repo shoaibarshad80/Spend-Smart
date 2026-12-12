@@ -81,13 +81,30 @@ class GoalRepository {
   Goal _fromRow(Map<String, dynamic> row) => Goal(
     id: row['id'] as String,
     name: row['name'] as String,
-    icon: IconData(
-      (row['icon_codepoint'] as num).toInt(),
-      fontFamily: 'MaterialIcons',
-    ),
+    icon: _iconFromCodePoint((row['icon_codepoint'] as num).toInt()),
     targetAmount: (row['target_amount'] as num).toDouble(),
     savedAmount: (row['saved_amount'] as num).toDouble(),
     monthlySaving: (row['monthly_saving'] as num).toDouble(),
     targetDate: DateTime.parse(row['target_date'] as String).toLocal(),
   );
+
+  // Constant icon lookup keeps Flutter's icon tree-shaker intact.
+  static IconData _iconFromCodePoint(int codePoint) {
+    for (final icon in _knownIcons) {
+      if (icon.codePoint == codePoint) return icon;
+    }
+    return Icons.savings_rounded;
+  }
+
+  static const _knownIcons = <IconData>[
+    Icons.laptop_mac_rounded,
+    Icons.flight_takeoff_rounded,
+    Icons.health_and_safety_rounded,
+    Icons.smartphone_rounded,
+    Icons.savings_rounded,
+    Icons.school_rounded,
+    Icons.directions_car_rounded,
+    Icons.home_rounded,
+    Icons.flag_rounded,
+  ];
 }

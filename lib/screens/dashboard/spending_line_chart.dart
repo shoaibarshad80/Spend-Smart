@@ -89,8 +89,8 @@ class SpendingLineChart extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          AppColors.primaryIndigo.withOpacity(0.22),
-                          AppColors.primaryIndigo.withOpacity(0.0),
+                          AppColors.primaryIndigo.withValues(alpha: 0.22),
+                          AppColors.primaryIndigo.withValues(alpha: 0.0),
                         ],
                       ),
                     ),

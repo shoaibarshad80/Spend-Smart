@@ -58,7 +58,7 @@ class AppLogo extends StatelessWidget {
             ? BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primaryIndigo.withOpacity(0.35),
+                    color: AppColors.primaryIndigo.withValues(alpha: 0.35),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
@@ -157,7 +157,7 @@ class _LogoPainter extends CustomPainter {
           center: Alignment.topLeft,
           radius: 0.6,
           colors: [
-            Colors.white.withOpacity(0.12),
+            Colors.white.withValues(alpha: 0.12),
             Colors.transparent,
           ],
         ).createShader(Rect.fromLTWH(0, 0, w, h));
@@ -190,7 +190,7 @@ class _LogoPainter extends CustomPainter {
     );
 
     final flapPaint = Paint()
-      ..color = (monochrome ? AppColors.primaryIndigo : Colors.white).withOpacity(0.85)
+      ..color = (monochrome ? AppColors.primaryIndigo : Colors.white).withValues(alpha: 0.85)
       ..style = PaintingStyle.fill;
     canvas.drawRRect(flapRect, flapPaint);
 

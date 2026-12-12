@@ -86,15 +86,15 @@ class _PrimaryButtonState extends State<PrimaryButton>
                 ? AppGradients.primaryButton
                 : LinearGradient(
                     colors: [
-                      AppColors.primaryIndigo.withOpacity(0.4),
-                      AppColors.primaryPurple.withOpacity(0.4),
+                      AppColors.primaryIndigo.withValues(alpha: 0.4),
+                      AppColors.primaryPurple.withValues(alpha: 0.4),
                     ],
                   ),
             borderRadius: BorderRadius.circular(AppConstants.radiusButton),
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: AppColors.primaryIndigo.withOpacity(0.32),
+                      color: AppColors.primaryIndigo.withValues(alpha: 0.32),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),

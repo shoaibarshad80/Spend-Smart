@@ -119,7 +119,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primaryIndigo.withOpacity(0.35),
+                    color: AppColors.primaryIndigo.withValues(alpha: 0.35),
                     blurRadius: 28,
                     offset: const Offset(0, 12),
                   ),
@@ -133,7 +133,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                       Text(
                         'EACH PERSON PAYS',
                         style: TextStyles.label(context).copyWith(
-                          color: Colors.white.withOpacity(0.8),
+                          color: Colors.white.withValues(alpha: 0.8),
                           letterSpacing: 1.2,
                           fontSize: 11,
                         ),
@@ -141,7 +141,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.18),
+                          color: Colors.white.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -168,7 +168,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                     style: TextStyles.moneyHero(context, color: Colors.white),
                   ),
                   const SizedBox(height: 14),
-                  Divider(color: Colors.white.withOpacity(0.2), height: 1),
+                  Divider(color: Colors.white.withValues(alpha: 0.2), height: 1),
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -178,9 +178,9 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                       // large text scales) used to push this Row into
                       // overflow stripes inside the gradient hero.
                       Expanded(child: _heroStatItem('Total Bill', Formatters.money(_billAmount))),
-                      Container(width: 1, height: 24, color: Colors.white.withOpacity(0.2)),
+                      Container(width: 1, height: 24, color: Colors.white.withValues(alpha: 0.2)),
                       Expanded(child: _heroStatItem('Tip (${_tipPercent.toInt()}%)', Formatters.money(_tipAmount))),
-                      Container(width: 1, height: 24, color: Colors.white.withOpacity(0.2)),
+                      Container(width: 1, height: 24, color: Colors.white.withValues(alpha: 0.2)),
                       Expanded(child: _heroStatItem('Grand Total', Formatters.money(_totalWithTip))),
                     ],
                   ),
@@ -245,10 +245,10 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               decoration: BoxDecoration(
-                                color: AppColors.primaryIndigo.withOpacity(0.08),
+                                color: AppColors.primaryIndigo.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppColors.primaryIndigo.withOpacity(0.2),
+                                  color: AppColors.primaryIndigo.withValues(alpha: 0.2),
                                 ),
                               ),
                               alignment: Alignment.center,
@@ -415,7 +415,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                side: BorderSide(color: AppColors.primaryIndigo.withOpacity(0.5)),
+                side: BorderSide(color: AppColors.primaryIndigo.withValues(alpha: 0.5)),
               ),
               icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
               label: Text(
@@ -441,7 +441,7 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: Colors.white.withOpacity(0.7),
+            color: Colors.white.withValues(alpha: 0.7),
             fontSize: 10,
             fontWeight: FontWeight.w500,
           ),
@@ -476,8 +476,8 @@ class _SplitBillScreenState extends State<SplitBillScreen> {
           height: 44,
           decoration: BoxDecoration(
             color: onPressed != null
-                ? AppColors.primaryIndigo.withOpacity(0.12)
-                : AppColorsOf.border(context).withOpacity(0.3),
+                ? AppColors.primaryIndigo.withValues(alpha: 0.12)
+                : AppColorsOf.border(context).withValues(alpha: 0.3),
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,

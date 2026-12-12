@@ -10,7 +10,6 @@ import '../../core/widgets/premium_motion.dart';
 import '../../models/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/user_provider.dart';
-import '../dashboard/main_shell.dart';
 import '../onboarding/onboarding_screen.dart';
 import 'login_screen.dart';
 import 'shared_auth_components.dart';
@@ -195,7 +194,6 @@ class _RegisterScreenState extends State<RegisterScreen>
   Widget build(BuildContext context) {
     // Compact spacing for register so the entire form fits on a single
     // viewport without scrolling on typical phone screens.
-    const gapAboveForm = AuthSpacing.md;
     const gapBelowForm = AuthSpacing.sm;
     const gapAboveFooter = AuthSpacing.md;
     const gapBelowFooter = AuthSpacing.md;
@@ -372,14 +370,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                 },
                 child: RichText(
                   textAlign: TextAlign.center,
-                  text: TextSpan(
+                  text: const TextSpan(
                     style: TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 14,
                       color: AppColors.darkTextSecondary,
                     ),
                     children: [
-                      const TextSpan(text: 'Already have an account? '),
+                      TextSpan(text: 'Already have an account? '),
                       TextSpan(
                         text: 'Sign In',
                         style: TextStyle(

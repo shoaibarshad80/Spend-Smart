@@ -65,7 +65,7 @@ class GoalDetailsScreen extends StatelessWidget {
                       width: 80,
                       height: 80,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.22),
+                        color: Colors.white.withValues(alpha: 0.22),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -80,7 +80,7 @@ class GoalDetailsScreen extends StatelessWidget {
                     Text(
                       '${AppStrings.ofText} ${Formatters.money(goal.targetAmount)}',
                       style: TextStyles.body(context,
-                          color: Colors.white.withOpacity(0.9)),
+                          color: Colors.white.withValues(alpha: 0.9)),
                     ),
                     const SizedBox(height: 20),
                     ClipRRect(
@@ -89,7 +89,7 @@ class GoalDetailsScreen extends StatelessWidget {
                         children: [
                           Container(
                             height: 10,
-                            color: Colors.white.withOpacity(0.22),
+                            color: Colors.white.withValues(alpha: 0.22),
                           ),
                           // Fill = fraction of the BAR's width (was full
                           // screen width — any goal ≥ ~73% complete
@@ -242,7 +242,7 @@ class _DetailRow extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.14),
+            color: color.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,

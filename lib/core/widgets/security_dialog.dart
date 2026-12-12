@@ -23,7 +23,7 @@ void showSecurityDialog(BuildContext context, UserProvider userProvider) {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: AppColors.mint.withOpacity(0.18),
+                  color: AppColors.mint.withValues(alpha: 0.18),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.security_rounded, color: AppColors.mint, size: 20),
@@ -42,7 +42,7 @@ void showSecurityDialog(BuildContext context, UserProvider userProvider) {
                 subtitle: Text('Face ID / Fingerprint on launch',
                     style: TextStyles.caption(ctx)),
                 value: u.biometricsEnabled,
-                activeColor: AppColors.mint,
+                activeThumbColor: AppColors.mint,
                 onChanged: (val) {
                   Haptics.selection();
                   userProvider.toggleBiometrics(val);
@@ -57,7 +57,7 @@ void showSecurityDialog(BuildContext context, UserProvider userProvider) {
                 subtitle: Text('Require 4-digit PIN for access',
                     style: TextStyles.caption(ctx)),
                 value: u.appLockEnabled,
-                activeColor: AppColors.primaryIndigo,
+                activeThumbColor: AppColors.primaryIndigo,
                 onChanged: (val) {
                   Haptics.selection();
                   userProvider.toggleAppLock(val);

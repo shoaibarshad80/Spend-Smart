@@ -48,7 +48,7 @@ class _WeeklyBarChartState extends State<WeeklyBarChart> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            AppColors.primaryIndigo.withOpacity(0.06),
+            AppColors.primaryIndigo.withValues(alpha: 0.06),
             AppColorsOf.card(context),
             AppColorsOf.card(context),
           ],
@@ -121,13 +121,13 @@ class _WeeklyBarChartState extends State<WeeklyBarChart> {
                           toY: _showData ? data[i].value : 0,
                           color: i == safeActiveIdx && maxVal > 0
                               ? AppColors.primaryIndigo
-                              : AppColors.primaryIndigo.withOpacity(0.32),
+                              : AppColors.primaryIndigo.withValues(alpha: 0.32),
                           width: 22,
                           borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(8)),
                           backDrawRodData: BackgroundBarChartRodData(
                             toY: safeMax,
-                            color: AppColors.primaryIndigo.withOpacity(0.05),
+                            color: AppColors.primaryIndigo.withValues(alpha: 0.05),
                             show: true,
                           ),
                         ),

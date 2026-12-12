@@ -13,7 +13,6 @@ import '../../core/widgets/confetti_burst.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/glass_card.dart';
 import '../../core/widgets/premium_motion.dart';
-import '../../core/widgets/staggered_entrance.dart';
 import '../../models/goal.dart';
 import '../../models/expense.dart';
 import '../../providers/expense_provider.dart';
@@ -52,7 +51,7 @@ void _showAddMoneySheet(BuildContext context, String goalId, String goalName) {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(child: Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(color: AppColorsOf.tertiaryText(context).withOpacity(0.3),
+              decoration: BoxDecoration(color: AppColorsOf.tertiaryText(context).withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(2)))),
             Text(goalName, style: TextStyles.h2(context), textAlign: TextAlign.center),
             const SizedBox(height: 4),
@@ -211,7 +210,7 @@ class SavingsGoalsScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryIndigo.withOpacity(0.3),
+                      color: AppColors.primaryIndigo.withValues(alpha: 0.3),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),
@@ -235,7 +234,7 @@ class SavingsGoalsScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Expanded(
               child: goals.isEmpty
-                  ? EmptyState(
+                  ? const EmptyState(
                       icon: Icons.savings_outlined,
                       title: AppStrings.noGoals,
                       subtitle: AppStrings.noGoalsSubtitle,
@@ -301,7 +300,6 @@ class _GoalsOverviewCard extends StatelessWidget {
     final totalTarget = provider.totalTarget;
     final remaining = (totalTarget - totalSaved).clamp(0.0, double.infinity);
     final overallPct = provider.overallProgress; // 0.0 - 1.0
-    final pctInt = (overallPct * 100).clamp(0, 100).toInt();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -320,7 +318,7 @@ class _GoalsOverviewCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.mint.withOpacity(0.14),
+                    color: AppColors.mint.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -360,7 +358,7 @@ class _GoalsOverviewCard extends StatelessWidget {
                             value: sweep,
                             strokeWidth: 8,
                             backgroundColor: AppColorsOf.tertiaryText(context)
-                                .withOpacity(0.18),
+                                .withValues(alpha: 0.18),
                             valueColor: const AlwaysStoppedAnimation<Color>(
                                 AppColors.mint),
                           ),
@@ -373,12 +371,12 @@ class _GoalsOverviewCard extends StatelessWidget {
                         builder: (context, v, _) {
                           final pct = (v * 100).clamp(0, 100).toInt();
                           return Text('$pct%',
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontFamily: 'PlusJakartaSans',
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.mint,
-                                fontFeatures: const [FontFeature.tabularFigures()],
+                                fontFeatures: [FontFeature.tabularFigures()],
                               ));
                         },
                       ),
@@ -534,11 +532,11 @@ class _ExpandableGoalCardState extends State<_ExpandableGoalCard> {
       danger: true,
       icon: Icons.delete_outline_rounded,
     );
-    if (ok == true && context.mounted) {
+    if (ok == true && mounted) {
       final provider = context.read<GoalProvider>();
       Haptics.heavy();
       provider.deleteGoal(widget.goal.id);
-      if (!context.mounted) return;
+      if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       messenger.clearSnackBars();
       messenger.showSnackBar(SnackBar(
@@ -620,8 +618,8 @@ class _GoalCard extends StatelessWidget {
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                         colors: [
-                          accent.withOpacity(0.22),
-                          accent.withOpacity(0.10),
+                          accent.withValues(alpha: 0.22),
+                          accent.withValues(alpha: 0.10),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(12),
@@ -660,7 +658,7 @@ class _GoalCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.mint.withOpacity(0.18),
+                            color: AppColors.mint.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
@@ -705,7 +703,7 @@ class _GoalCard extends StatelessWidget {
                               child: CircularProgressIndicator(
                                 value: sweep,
                                 strokeWidth: 4,
-                                backgroundColor: accent.withOpacity(0.15),
+                                backgroundColor: accent.withValues(alpha: 0.15),
                                 valueColor:
                                     AlwaysStoppedAnimation<Color>(accent),
                               ),
@@ -753,7 +751,7 @@ class _GoalCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(10),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.primaryIndigo.withOpacity(0.25),
+                              color: AppColors.primaryIndigo.withValues(alpha: 0.25),
                               blurRadius: 8,
                               offset: const Offset(0, 3),
                             ),
@@ -839,8 +837,8 @@ class _GoalCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          border: Border.all(color: color.withOpacity(0.20), width: 1),
+          color: color.withValues(alpha: 0.08),
+          border: Border.all(color: color.withValues(alpha: 0.20), width: 1),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(

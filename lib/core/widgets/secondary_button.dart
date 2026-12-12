@@ -68,7 +68,7 @@ class _SecondaryButtonState extends State<SecondaryButton>
             border: Border.all(
               color: enabled
                   ? AppColorsOf.border(context)
-                  : AppColorsOf.border(context).withOpacity(0.3),
+                  : AppColorsOf.border(context).withValues(alpha: 0.3),
               width: 1.5,
             ),
           ),

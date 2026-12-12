@@ -65,6 +65,7 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
     // Confetti burst if this contribution completes the goal!
     if (!wasComplete && isNowComplete) {
       await ConfettiBurst.show(context);
+      if (!mounted) return;
     }
     // Premium success animation + haptic feedback
     await SuccessOverlay.show(
@@ -82,7 +83,7 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
-          content: Text(
+          content: const Text(
               '${AppStrings.moneyAdded} · deducted from budget'),
           duration: const Duration(seconds: 5),
           behavior: SnackBarBehavior.floating,
@@ -132,10 +133,10 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.primaryIndigo.withOpacity(0.08),
+                    color: AppColors.primaryIndigo.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(20),
                     border:
-                        Border.all(color: AppColors.primaryIndigo.withOpacity(0.18)),
+                        Border.all(color: AppColors.primaryIndigo.withValues(alpha: 0.18)),
                   ),
                   child: Row(
                     children: [
@@ -185,7 +186,7 @@ class _AddMoneyScreenState extends State<AddMoneyScreen> {
                       value: v,
                       minHeight: 8,
                       backgroundColor:
-                          AppColors.primaryIndigo.withOpacity(0.12),
+                          AppColors.primaryIndigo.withValues(alpha: 0.12),
                       valueColor: const AlwaysStoppedAnimation<Color>(
                           AppColors.primaryIndigo),
                     ),

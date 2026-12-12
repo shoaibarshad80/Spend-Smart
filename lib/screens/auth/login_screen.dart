@@ -295,14 +295,14 @@ class _LoginScreenState extends State<LoginScreen>
                 },
                 child: RichText(
                   textAlign: TextAlign.center,
-                  text: TextSpan(
+                  text: const TextSpan(
                     style: TextStyle(
                       fontFamily: 'PlusJakartaSans',
                       fontSize: 14,
                       color: AppColors.darkTextSecondary,
                     ),
                     children: [
-                      const TextSpan(text: 'New here? '),
+                      TextSpan(text: 'New here? '),
                       TextSpan(
                         text: 'Create account',
                         style: TextStyle(

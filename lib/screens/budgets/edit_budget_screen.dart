@@ -111,11 +111,11 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
                       horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
                     color: auto
-                        ? AppColors.mint.withOpacity(0.08)
-                        : AppColorsOf.card(context).withOpacity(0.5),
+                        ? AppColors.mint.withValues(alpha: 0.08)
+                        : AppColorsOf.card(context).withValues(alpha: 0.5),
                     border: Border.all(
                       color: auto
-                          ? AppColors.mint.withOpacity(0.4)
+                          ? AppColors.mint.withValues(alpha: 0.4)
                           : AppColorsOf.border(context),
                     ),
                     borderRadius: BorderRadius.circular(16),
@@ -151,7 +151,7 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
                       ),
                       Switch(
                         value: auto,
-                        activeColor: AppColors.mint,
+                        activeThumbColor: AppColors.mint,
                         onChanged: (v) {
                           Haptics.selection();
                           context
@@ -211,7 +211,7 @@ class _EditBudgetScreenState extends State<EditBudgetScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: AppColorsOf.card(context).withOpacity(0.5),
+            color: AppColorsOf.card(context).withValues(alpha: 0.5),
             border: Border.all(color: AppColorsOf.border(context)),
             borderRadius: BorderRadius.circular(16),
           ),

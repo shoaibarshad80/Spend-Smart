@@ -263,7 +263,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppColors.mint.withOpacity(0.16),
+                    color: AppColors.mint.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
@@ -339,7 +339,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                 ),
               ),
               value: _autoSetBudget,
-              activeColor: AppColors.primaryIndigo,
+              activeThumbColor: AppColors.primaryIndigo,
               onChanged: (val) => setState(() => _autoSetBudget = val),
             ),
           ),
@@ -380,7 +380,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.mint.withOpacity(0.16),
+                        color: AppColors.mint.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(14),
                       ),
                       alignment: Alignment.center,
@@ -497,7 +497,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: AppColors.mint.withOpacity(0.16),
+                color: AppColors.mint.withValues(alpha: 0.16),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -541,6 +541,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
               behavior: HitTestBehavior.opaque,
               onTap: () async {
                 Haptics.selection();
+                final incomeProvider = context.read<IncomeProvider>();
                 final confirmed = await ConfirmDialog.show(
                   context,
                   title: 'Delete earning?',
@@ -549,9 +550,9 @@ class _IncomeScreenState extends State<IncomeScreen> {
                   danger: true,
                   icon: Icons.delete_outline_rounded,
                 );
-                if (confirmed != true) return;
+                if (confirmed != true || !mounted) return;
                 final messenger = ScaffoldMessenger.of(context);
-                context.read<IncomeProvider>().deleteEarning(e.id);
+                incomeProvider.deleteEarning(e.id);
                 Haptics.success();
                 messenger.clearSnackBars();
                 messenger.showSnackBar(SnackBar(
@@ -561,7 +562,7 @@ class _IncomeScreenState extends State<IncomeScreen> {
                   action: SnackBarAction(
                     label: 'UNDO',
                     textColor: AppColors.mint,
-                    onPressed: () => context.read<IncomeProvider>().restoreEarning(e),
+                    onPressed: () => incomeProvider.restoreEarning(e),
                   ),
                 ));
               },

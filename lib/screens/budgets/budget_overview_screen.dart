@@ -66,7 +66,7 @@ class BudgetOverviewScreen extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.primaryIndigo.withOpacity(0.3),
+                    color: AppColors.primaryIndigo.withValues(alpha: 0.3),
                     blurRadius: 28,
                     offset: const Offset(0, 14),
                   ),
@@ -77,7 +77,7 @@ class BudgetOverviewScreen extends StatelessWidget {
                 children: [
                   Text(AppStrings.monthlyBudget,
                       style: TextStyles.label(context).copyWith(
-                          color: Colors.white.withOpacity(0.85))),
+                          color: Colors.white.withValues(alpha: 0.85))),
                   const SizedBox(height: 6),
                   AnimatedMoney(
                     amount: budget.monthlyLimit,
@@ -90,7 +90,7 @@ class BudgetOverviewScreen extends StatelessWidget {
                       children: [
                         Container(
                           height: 10,
-                          color: Colors.white.withOpacity(0.22),
+                          color: Colors.white.withValues(alpha: 0.22),
                         ),
                         // Fill = fraction of the BAR's width (was screen
                         // width — budgets ≥ ~75% spent looked fully spent).
@@ -151,11 +151,11 @@ class BudgetOverviewScreen extends StatelessWidget {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: AppColors.mint.withOpacity(0.14),
+                        color: AppColors.mint.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(Icons.savings_rounded,
+                      child: const Icon(Icons.savings_rounded,
                           color: AppColors.mint, size: 18),
                     ),
                     const SizedBox(width: 12),
@@ -184,7 +184,7 @@ class BudgetOverviewScreen extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 28),
-            SectionHeader(title: AppStrings.perCategory),
+            const SectionHeader(title: AppStrings.perCategory),
             const SizedBox(height: 12),
             if (perCategory.isEmpty)
               GlassCard(
@@ -211,7 +211,7 @@ class BudgetOverviewScreen extends StatelessWidget {
                                       width: 36,
                                       height: 36,
                                       decoration: BoxDecoration(
-                                        color: c.cat.color.withOpacity(0.14),
+                                        color: c.cat.color.withValues(alpha: 0.14),
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       alignment: Alignment.center,
@@ -237,7 +237,7 @@ class BudgetOverviewScreen extends StatelessWidget {
                                   height: 6,
                                   gradient: LinearGradient(colors: [
                                     c.cat.color,
-                                    c.cat.color.withOpacity(0.6),
+                                    c.cat.color.withValues(alpha: 0.6),
                                   ]),
                                 ),
                               ],
@@ -269,7 +269,7 @@ class _HeroStat extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyles.label(context)
-                .copyWith(color: Colors.white.withOpacity(0.7))),
+                .copyWith(color: Colors.white.withValues(alpha: 0.7))),
         const SizedBox(height: 2),
         FittedBox(
           fit: BoxFit.scaleDown,

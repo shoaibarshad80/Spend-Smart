@@ -9,6 +9,7 @@
 /// The conditional export keeps `dart:html` code out of native bundles
 /// and `dart:io` code out of the web bundle, exactly like the OCR
 /// engine facade in `../ocr/ocr_engine.dart`.
+library;
 export 'csv_export_common.dart';
 export 'csv_export_stub.dart'
     if (dart.library.html) 'csv_export_web.dart'

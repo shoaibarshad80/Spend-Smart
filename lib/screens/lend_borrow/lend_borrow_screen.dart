@@ -115,7 +115,7 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: color.withOpacity(0.16),
+                color: color.withValues(alpha: 0.16),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -267,7 +267,7 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.16),
+                    color: color.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
@@ -312,7 +312,7 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
             Row(
               children: [
                 if (settled) ...[
-                  Icon(Icons.check_circle_rounded,
+                  const Icon(Icons.check_circle_rounded,
                       size: 15, color: AppColors.mint,),
                   const SizedBox(width: 4),
                   Expanded(
@@ -364,6 +364,7 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
                   label: '',
                   onTap: () async {
                     Haptics.selection();
+                    final lendBorrowProvider = context.read<LendBorrowProvider>();
                     // A persisted ledger entry used to vanish on a single
                     // tap — confirm first, then offer UNDO.
                     final confirmed = await ConfirmDialog.show(
@@ -374,9 +375,9 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
                       danger: true,
                       icon: Icons.delete_outline_rounded,
                     );
-                    if (confirmed != true) return;
+                    if (confirmed != true || !mounted) return;
                     final messenger = ScaffoldMessenger.of(context);
-                    context.read<LendBorrowProvider>().delete(e.id);
+                    lendBorrowProvider.delete(e.id);
                     Haptics.success();
                     messenger.clearSnackBars();
                     messenger.showSnackBar(SnackBar(
@@ -386,8 +387,7 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
                       action: SnackBarAction(
                         label: 'UNDO',
                         textColor: AppColors.primaryIndigo,
-                        onPressed: () =>
-                            context.read<LendBorrowProvider>().restore(e),
+                        onPressed: () => lendBorrowProvider.restore(e),
                       ),
                     ));
                   },
@@ -585,7 +585,7 @@ class _LendBorrowScreenState extends State<LendBorrowScreen> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? color.withOpacity(0.16) : Colors.transparent,
+          color: selected ? color.withValues(alpha: 0.16) : Colors.transparent,
           border: Border.all(
             color: selected ? color : AppColorsOf.border(ctx),
             width: selected ? 1.5 : 1,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
-import 'app_gradients.dart';
 import '../constants/app_constants.dart';
 
 /// Builds the light + dark Material 3 themes for SpendSmart.
@@ -62,15 +61,15 @@ class AppTheme {
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-            side: BorderSide(color: AppColors.lightBorder, width: 1),
+            side: const BorderSide(color: AppColors.lightBorder, width: 1),
           ),
         ),
-        appBarTheme: AppBarTheme(
+        appBarTheme: const AppBarTheme(
           backgroundColor: AppColors.lightBackground,
           foregroundColor: AppColors.lightTextPrimary,
           elevation: 0,
           centerTitle: false,
-          titleTextStyle: const TextStyle(fontFamily: 'PlusJakartaSans', color: AppColors.lightTextPrimary, fontSize: 18, fontWeight: FontWeight.w600),
+          titleTextStyle: TextStyle(fontFamily: 'PlusJakartaSans', color: AppColors.lightTextPrimary, fontSize: 18, fontWeight: FontWeight.w600),
         ),
         inputDecorationTheme: _inputTheme(
           border: AppColors.lightBorder,
@@ -79,16 +78,16 @@ class AppTheme {
         ),
         chipTheme: ChipThemeData(
           backgroundColor: AppColors.lightSurface,
-          selectedColor: AppColors.primaryIndigo.withOpacity(0.12),
+          selectedColor: AppColors.primaryIndigo.withValues(alpha: 0.12),
           labelStyle: const TextStyle(fontSize: 14, color: AppColors.lightTextPrimary),
           brightness: Brightness.light,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.radiusChip),
-            side: BorderSide(color: AppColors.lightBorder),
+            side: const BorderSide(color: AppColors.lightBorder),
           ),
         ),
-        dividerTheme: DividerThemeData(color: AppColors.lightDivider, thickness: 1, space: 1),
+        dividerTheme: const DividerThemeData(color: AppColors.lightDivider, thickness: 1, space: 1),
         iconTheme: const IconThemeData(color: AppColors.lightTextPrimary, size: 24),
         snackBarTheme: SnackBarThemeData(
           backgroundColor: AppColors.lightTextPrimary,
@@ -97,9 +96,9 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           elevation: 0,
         ),
-        bottomSheetTheme: BottomSheetThemeData(
+        bottomSheetTheme: const BottomSheetThemeData(
           backgroundColor: AppColors.lightSurface,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
           elevation: 0,
         ),
         dialogTheme: DialogThemeData(
@@ -120,7 +119,7 @@ class AppTheme {
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.darkBackground,
-        colorScheme: ColorScheme.dark(
+        colorScheme: const ColorScheme.dark(
           primary: AppColors.primaryIndigo,
           secondary: AppColors.blue,
           surface: AppColors.darkSurface,
@@ -138,15 +137,15 @@ class AppTheme {
           margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.radiusCard),
-            side: BorderSide(color: AppColors.darkBorder, width: 1),
+            side: const BorderSide(color: AppColors.darkBorder, width: 1),
           ),
         ),
-        appBarTheme: AppBarTheme(
+        appBarTheme: const AppBarTheme(
           backgroundColor: AppColors.darkBackground,
           foregroundColor: AppColors.darkTextPrimary,
           elevation: 0,
           centerTitle: false,
-          titleTextStyle: const TextStyle(fontFamily: 'PlusJakartaSans', color: AppColors.darkTextPrimary, fontSize: 18, fontWeight: FontWeight.w600),
+          titleTextStyle: TextStyle(fontFamily: 'PlusJakartaSans', color: AppColors.darkTextPrimary, fontSize: 18, fontWeight: FontWeight.w600),
         ),
         inputDecorationTheme: _inputTheme(
           border: AppColors.darkBorder,
@@ -155,16 +154,16 @@ class AppTheme {
         ),
         chipTheme: ChipThemeData(
           backgroundColor: AppColors.darkSurface,
-          selectedColor: AppColors.primaryIndigo.withOpacity(0.18),
+          selectedColor: AppColors.primaryIndigo.withValues(alpha: 0.18),
           labelStyle: const TextStyle(fontSize: 14, color: AppColors.darkTextPrimary),
           brightness: Brightness.dark,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppConstants.radiusChip),
-            side: BorderSide(color: AppColors.darkBorder),
+            side: const BorderSide(color: AppColors.darkBorder),
           ),
         ),
-        dividerTheme: DividerThemeData(color: AppColors.darkDivider, thickness: 1, space: 1),
+        dividerTheme: const DividerThemeData(color: AppColors.darkDivider, thickness: 1, space: 1),
         iconTheme: const IconThemeData(color: AppColors.darkTextPrimary, size: 24),
         snackBarTheme: SnackBarThemeData(
           backgroundColor: AppColors.darkSurfaceElevated,
@@ -173,9 +172,9 @@ class AppTheme {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           elevation: 0,
         ),
-        bottomSheetTheme: BottomSheetThemeData(
+        bottomSheetTheme: const BottomSheetThemeData(
           backgroundColor: AppColors.darkSurface,
-          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
           elevation: 0,
         ),
         dialogTheme: DialogThemeData(

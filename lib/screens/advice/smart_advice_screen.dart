@@ -42,7 +42,7 @@ class SmartAdviceScreen extends StatelessWidget {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.22),
+                      color: Colors.white.withValues(alpha: 0.22),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -62,7 +62,7 @@ class SmartAdviceScreen extends StatelessWidget {
                         Text(
                           AppStrings.adviceGreetingSubtitle,
                           style: TextStyles.caption(context).copyWith(
-                              color: Colors.white.withOpacity(0.9)),
+                              color: Colors.white.withValues(alpha: 0.9)),
                         ),
                       ],
                     ),
@@ -74,7 +74,7 @@ class SmartAdviceScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: AppColors.warning.withOpacity(0.14),
+                color: AppColors.warning.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
@@ -113,7 +113,7 @@ class SmartAdviceScreen extends StatelessWidget {
       out.add(_AdviceCardData(
         icon: c.key.icon,
         color: c.key.color,
-        title: '${c.key.name} is ${pct}% of your spending',
+        title: '${c.key.name} is $pct% of your spending',
         body: 'Try reducing ${c.key.name.toLowerCase()} by 20% to save around '
             '${Formatters.money(c.value * 0.2)} this month.',
       ));
@@ -130,7 +130,7 @@ class SmartAdviceScreen extends StatelessWidget {
             '(You\'ve spent ${Formatters.money(transportTotal)} so far.)',
       ));
     } else {
-      out.add(_AdviceCardData(
+      out.add(const _AdviceCardData(
         icon: Icons.directions_bus_rounded,
         color: AppColors.catTransport,
         title: AppStrings.adviceTransport,
@@ -202,7 +202,7 @@ class _AdviceCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: card.color.withOpacity(0.14),
+              color: card.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(12),
             ),
             alignment: Alignment.center,

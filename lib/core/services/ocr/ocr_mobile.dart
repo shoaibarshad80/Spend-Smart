@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 Future<String> recognizeReceiptText(XFile image) async {
   final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
   try {
-    final input = await InputImage.fromFilePath(image.path);
+    final input = InputImage.fromFilePath(image.path);
     final result = await recognizer.processImage(input);
     return result.text;
   } finally {

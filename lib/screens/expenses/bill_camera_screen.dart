@@ -201,7 +201,7 @@ class _BillCameraScreenState extends State<BillCameraScreen>
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white.withOpacity(0.25),
+                  color: Colors.white.withValues(alpha: 0.25),
                   border: Border.all(color: Colors.white, width: 4),
                 ),
                 alignment: Alignment.center,

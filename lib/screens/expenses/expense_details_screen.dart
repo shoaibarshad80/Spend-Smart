@@ -56,7 +56,7 @@ class ExpenseDetailsScreen extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [cat.color, cat.color.withOpacity(0.7)],
+                  colors: [cat.color, cat.color.withValues(alpha: 0.7)],
                 ),
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -68,7 +68,7 @@ class ExpenseDetailsScreen extends StatelessWidget {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.22),
+                        color: Colors.white.withValues(alpha: 0.22),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -84,7 +84,7 @@ class ExpenseDetailsScreen extends StatelessWidget {
                   Text(
                     expense.title,
                     style: TextStyles.body(context,
-                        color: Colors.white.withOpacity(0.9),
+                        color: Colors.white.withValues(alpha: 0.9),
                         weight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
@@ -207,7 +207,7 @@ class _DetailRow extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: iconColor.withOpacity(0.14),
+            color: iconColor.withValues(alpha: 0.14),
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,

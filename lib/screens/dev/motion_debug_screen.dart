@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/motion.dart';
 import '../../core/motion/app_logo.dart';
 import '../../core/motion/app_motion.dart';
 import '../../core/motion/haptics.dart';
 import '../../core/motion/motion_widgets.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_gradients.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/confetti_burst.dart';
 import '../../core/widgets/premium_motion.dart';
@@ -81,7 +79,7 @@ class MotionDebugScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             _sectionLabel(context, 'Motion tokens (read-only)'),
-            _TokensCard(context),
+            _tokensCard(context),
             const SizedBox(height: 32),
           ],
         ),
@@ -98,7 +96,7 @@ class MotionDebugScreen extends StatelessWidget {
     );
   }
 
-  Widget _TokensCard(BuildContext context) {
+  Widget _tokensCard(BuildContext context) {
     final rows = <MapEntry<String, String>>[
       MapEntry('instant', '${AppMotion.instant.inMilliseconds}ms'),
       MapEntry('fast', '${AppMotion.fast.inMilliseconds}ms'),
@@ -106,9 +104,9 @@ class MotionDebugScreen extends StatelessWidget {
       MapEntry('slow', '${AppMotion.slow.inMilliseconds}ms'),
       MapEntry('hero', '${AppMotion.hero.inMilliseconds}ms'),
       MapEntry('splashMax', '${AppMotion.splashMax.inMilliseconds}ms'),
-      MapEntry('pressScale', '${AppMotion.pressScale}x'),
+      const MapEntry('pressScale', '${AppMotion.pressScale}x'),
       MapEntry('staggerStep', '${AppMotion.staggerStep.inMilliseconds}ms'),
-      MapEntry('maxStaggeredItems', '${AppMotion.maxStaggeredItems}'),
+      const MapEntry('maxStaggeredItems', '${AppMotion.maxStaggeredItems}'),
       MapEntry('reduceMotion', '${AppMotion.reduceMotion(context)}'),
     ];
     return Container(
@@ -154,11 +152,11 @@ class _LogoShowcase extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColorsOf.border(context)),
       ),
-      child: Wrap(
+      child: const Wrap(
         spacing: 24,
         runSpacing: 16,
         crossAxisAlignment: WrapCrossAlignment.center,
-        children: const [
+        children: [
           AppLogo(size: 64, variant: AppLogoVariant.markOnly),
           AppLogo(size: 64, variant: AppLogoVariant.markWithWordmarkHorizontal),
           AppLogo(size: 80, variant: AppLogoVariant.markWithWordmarkStacked),
@@ -190,7 +188,7 @@ class _PressableShowcase extends StatelessWidget {
           onPressed: () {},
           child: Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               color: AppColors.mint,
               shape: BoxShape.circle,
             ),
@@ -228,9 +226,9 @@ class _ShakeCardState extends State<_ShakeCard> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.danger.withOpacity(0.12),
+              color: AppColors.danger.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.danger.withOpacity(0.4)),
+              border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
             ),
             child: const Text('Email is invalid',
                 style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600)),
@@ -407,11 +405,11 @@ class _HapticShowcase extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        TextButton(onPressed: Haptics.light, child: const Text('Light')),
-        TextButton(onPressed: Haptics.selection, child: const Text('Selection')),
-        TextButton(onPressed: Haptics.success, child: const Text('Success (medium)')),
-        TextButton(onPressed: Haptics.heavy, child: const Text('Heavy')),
-        TextButton(onPressed: Haptics.error, child: const Text('Error pattern')),
+        const TextButton(onPressed: Haptics.light, child: Text('Light')),
+        const TextButton(onPressed: Haptics.selection, child: Text('Selection')),
+        const TextButton(onPressed: Haptics.success, child: Text('Success (medium)')),
+        const TextButton(onPressed: Haptics.heavy, child: Text('Heavy')),
+        const TextButton(onPressed: Haptics.error, child: Text('Error pattern')),
         TextButton(
           onPressed: () => Haptics.enabled = !Haptics.enabled,
           child: const Text('Toggle haptics'),
