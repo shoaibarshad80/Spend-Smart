@@ -33,15 +33,14 @@ const TextStyle _kFieldLabelStyle = TextStyle(
 );
 
 /// Solid surface card (not see-through glass). Used by all 3 auth screens.
-/// Padding defaults to 18 but can be overridden per-screen (e.g. register
-/// uses a tighter 14 to fit on one viewport without scrolling).
+/// Padding defaults to 20 but can be overridden per-screen.
 class AuthGlassContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   const AuthGlassContainer({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(20),
   });
 
   @override
@@ -49,17 +48,23 @@ class AuthGlassContainer extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.darkSurface,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFF131A2A),
+        borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: AppColors.darkBorder,
+          color: Colors.white.withValues(alpha: 0.12),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.20),
-            blurRadius: 32,
-            offset: const Offset(0, 14),
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 36,
+            offset: const Offset(0, 16),
+          ),
+          BoxShadow(
+            color: AppColors.primaryIndigo.withValues(alpha: 0.10),
+            blurRadius: 24,
+            spreadRadius: -4,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -108,12 +113,14 @@ class AuthSocialButtonWide extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final VoidCallback onTap;
+  final bool loading;
   const AuthSocialButtonWide({
     super.key,
     required this.label,
     required this.icon,
     required this.iconColor,
     required this.onTap,
+    this.loading = false,
   });
 
   @override
@@ -122,21 +129,34 @@ class AuthSocialButtonWide extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () {
-          HapticFeedback.lightImpact();
-          onTap();
-        },
+        onTap: loading
+            ? null
+            : () {
+                HapticFeedback.lightImpact();
+                onTap();
+              },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
-            color: Colors.transparent,
+            color: Colors.white.withValues(alpha: 0.04),
             border: Border.all(color: AppColors.darkBorder, width: 1.5),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: iconColor),
+              if (loading)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.darkTextPrimary,
+                  ),
+                )
+              else
+                Icon(icon, size: 22, color: iconColor),
               const SizedBox(width: 10),
               Flexible(
                 child: Text(
@@ -378,14 +398,6 @@ class AuthScreenScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Use the FULL dark theme (AppTheme.dark()), NOT
-    // `Theme.of(context).copyWith(brightness: Brightness.dark)`.
-    // The copyWith approach only changes `brightness` and keeps the parent's
-    // inputDecorationTheme — so when the app is in light mode, auth fields
-    // would get the LIGHT input theme (lightSurface fill + lightBorder) with
-    // WHITE text forced in AuthTextField → white-on-light = invisible text.
-    // Using AppTheme.dark() guarantees fields use the dark input decoration
-    // theme: darkSurface fill + darkBorder + dark focus color.
     return Theme(
       data: AppTheme.dark(),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
@@ -402,67 +414,103 @@ class AuthScreenScaffold extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF0B0F1A), Color(0xFF1B1240)],
+                colors: [Color(0xFF0A0E18), Color(0xFF181038)],
               ),
             ),
             child: SafeArea(
               child: Stack(
                 children: [
-                  // Subtle purple glow behind logo position
-                  Positioned(
-                    top: 40,
-                    left: 0,
-                    right: 0,
-                    height: 200,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            AppColors.primaryIndigo.withValues(alpha: 0.15),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.3, 1.0],
-                        ),
+                  // Subtle ambient background glows
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned(
+                            top: -60,
+                            child: Container(
+                              width: 320,
+                              height: 320,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    AppColors.primaryIndigo
+                                        .withValues(alpha: 0.16),
+                                    Colors.transparent,
+                                  ],
+                                  stops: const [0.2, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            bottom: -40,
+                            child: Container(
+                              width: 280,
+                              height: 280,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    AppColors.primaryPurple
+                                        .withValues(alpha: 0.12),
+                                    Colors.transparent,
+                                  ],
+                                  stops: const [0.2, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  // ── PINNED back button (does NOT scroll with content) ──
-                  // Previously the back button was INSIDE the SingleChildScrollView,
-                  // which caused it to scroll away and added extra vertical space.
-                  // Now it's pinned at the top via Positioned — consistent with
-                  // all other screens that use AppBar.leading.
+                  // ── PINNED back button ──
                   if (showBackButton)
                     Positioned(
-                      top: 8,
+                      top: 12,
                       left: 20,
                       child: AuthBackButton(
                         onTap: onBack ??
                             () => Navigator.of(context).maybePop(),
                       ),
                     ),
-                  // Align to TOP CENTER so the form starts at the top.
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        maxWidth: AuthSpacing.contentMaxWidth,
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // When back button is shown (pinned), add 56px
-                            // top padding to clear the 40px button + 8px top
-                            // + 8px gap. When no back button, use lg (24px).
-                            SizedBox(
-                                height: showBackButton ? 56 : AuthSpacing.lg),
-                            child,
-                          ],
+                  // Vertically and horizontally centered content layout
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        physics: const BouncingScrollPhysics(),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Align(
+                            alignment: Alignment.center,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                maxWidth: AuthSpacing.contentMaxWidth,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 20,
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (showBackButton)
+                                      const SizedBox(height: 36),
+                                    child,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -761,13 +809,13 @@ class AuthRememberMeRow extends StatelessWidget {
             ),
           ),
         ),
-        // Forgot password — flexible so it shrinks on narrow screens
+        // Forgot password — aligned flush with the right edge of fields
         Flexible(
           child: TextButton(
             onPressed: onForgotPassword,
             style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-              minimumSize: const Size(80, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              minimumSize: const Size(0, 36),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(

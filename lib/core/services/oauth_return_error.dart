@@ -23,9 +23,14 @@ class OAuthReturnError {
   /// Inspects [uri] (the page URL at boot). Returns the captured message
   /// — null when the URL carries no OAuth error.
   static String? capture(Uri uri) {
-    final error = uri.queryParameters['error'];
+    final fragParams = uri.fragment.isNotEmpty
+        ? Uri.splitQueryString(uri.fragment)
+        : const <String, String>{};
+    final error = uri.queryParameters['error'] ?? fragParams['error'];
     if (error == null) return null;
-    final description = uri.queryParameters['error_description'] ?? '';
+    final description = uri.queryParameters['error_description'] ??
+        fragParams['error_description'] ??
+        '';
     message = _friendly(error, description);
     cleanUrl(uri, const ['error', 'error_code', 'error_description']);
     return message;

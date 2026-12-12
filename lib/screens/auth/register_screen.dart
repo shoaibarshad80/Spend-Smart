@@ -42,6 +42,8 @@ class _RegisterScreenState extends State<RegisterScreen>
   // the deep link and [_onAuthChanged] completes the hand-off.
   bool _awaitingOAuth = false;
   bool _handedOff = false;
+  bool _loadingGoogle = false;
+  late final AuthProvider _auth;
   late final AnimationController _entrance = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -51,7 +53,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   void initState() {
     super.initState();
     _entrance.forward();
-    context.read<AuthProvider>().addListener(_onAuthChanged);
+    _auth = context.read<AuthProvider>()..addListener(_onAuthChanged);
     _nameCtrl.addListener(() {
       final v = _nameCtrl.text.trim().isNotEmpty;
       if (v != _nameValid) setState(() => _nameValid = v);
@@ -89,7 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   void dispose() {
-    context.read<AuthProvider>().removeListener(_onAuthChanged);
+    _auth.removeListener(_onAuthChanged);
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _pwdCtrl.dispose();
@@ -123,22 +125,21 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   Future<void> _signInWithGoogle() async {
-    if (_handedOff) return;
+    if (_loadingGoogle || _handedOff) return;
+    _loadingGoogle = true;
+    _awaitingOAuth = true;
     final error = await context.read<AuthProvider>().signInWithGoogle();
     if (!mounted) return;
+    _loadingGoogle = false;
     if (error != null) {
+      _awaitingOAuth = false;
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
           content: Text(error),
           behavior: SnackBarBehavior.floating,
         ));
-      return;
     }
-    // The flow started: on web the page navigates away to Google; on
-    // Android/iOS the browser returns through the deep link and
-    // [_onAuthChanged] completes the hand-off.
-    _awaitingOAuth = true;
   }
 
   Future<void> _register() async {
@@ -211,7 +212,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const AppLogo(size: 56, variant: AppLogoVariant.markOnly),
+                const AppLogo(size: 84, variant: AppLogoVariant.markOnly),
                 const SizedBox(height: AuthSpacing.sm),
                 Text(
                   'Create Account',

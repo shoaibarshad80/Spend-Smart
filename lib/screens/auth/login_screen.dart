@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/motion/app_logo.dart';
+import '../../core/services/cloud_settings.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/utils/validators.dart';
@@ -17,7 +18,8 @@ import 'forgot_password_screen.dart';
 import 'shared_auth_components.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  final String? initialError;
+  const LoginScreen({super.key, this.initialError});
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -45,16 +47,31 @@ class _LoginScreenState extends State<LoginScreen>
     duration: const Duration(milliseconds: 800),
   );
 
+  late final AuthProvider _auth;
+
   @override
   void initState() {
     super.initState();
     _entrance.forward();
-    context.read<AuthProvider>().addListener(_onAuthChanged);
+    _auth = context.read<AuthProvider>()..addListener(_onAuthChanged);
+    final initialError = widget.initialError;
+    if (initialError != null && initialError.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..clearSnackBars()
+          ..showSnackBar(SnackBar(
+            content: Text(initialError),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 6),
+          ));
+      });
+    }
   }
 
   @override
   void dispose() {
-    context.read<AuthProvider>().removeListener(_onAuthChanged);
+    _auth.removeListener(_onAuthChanged);
     _emailCtrl.dispose();
     _pwdCtrl.dispose();
     _entrance.dispose();
@@ -65,37 +82,46 @@ class _LoginScreenState extends State<LoginScreen>
   /// back, AuthProvider publishes the signed-in state and we take the
   /// same hand-off path as [_login]. Guarded by [_awaitingOAuth] so the
   /// listener never races the email/password flow below.
-  void _onAuthChanged() {
+  Future<void> _onAuthChanged() async {
     if (!_awaitingOAuth || _handedOff || !mounted) return;
     final auth = context.read<AuthProvider>();
     if (!auth.isLoggedIn) return;
     _awaitingOAuth = false;
     _handedOff = true;
-    context.read<UserProvider>().updateUser(UserProfile(
-          fullName: auth.accountName,
-          email: auth.sessionEmail ?? '',
-        ));
-    showPremiumSuccess(context).then((_) {
-      if (!mounted) return;
-      // Same routing rule as a normal login: unfinished setup goes to
-      // the income/budget setup screen first.
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) =>
-              auth.isSetupDone ? const MainShell() : const SetupScreen(),
-        ),
-        (_) => false,
-      );
-    });
+    await CloudSettings.instance.ensureLoaded();
+    if (!mounted) return;
+    final userProv = context.read<UserProvider>();
+    if (!userProv.isLoaded && userProv.user.email.isEmpty) {
+      userProv.updateUser(UserProfile(
+        fullName: auth.accountName,
+        email: auth.sessionEmail ?? '',
+      ));
+    }
+    await showPremiumSuccess(context);
+    if (!mounted) return;
+    final setupDone =
+        CloudSettings.instance.getBool(SettingKeys.setupDone) ?? auth.isSetupDone;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => setupDone ? const MainShell() : const SetupScreen(),
+      ),
+      (_) => false,
+    );
   }
 
   Future<void> _signInWithGoogle() async {
     if (_loadingGoogle || _handedOff) return;
-    setState(() => _loadingGoogle = true);
+    setState(() {
+      _loadingGoogle = true;
+      _awaitingOAuth = true;
+    });
     final error = await context.read<AuthProvider>().signInWithGoogle();
     if (!mounted) return;
     if (error != null) {
-      setState(() => _loadingGoogle = false);
+      setState(() {
+        _loadingGoogle = false;
+        _awaitingOAuth = false;
+      });
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(SnackBar(
@@ -104,10 +130,6 @@ class _LoginScreenState extends State<LoginScreen>
         ));
       return;
     }
-    // The flow started: on web the page navigates away to Google; on
-    // Android/iOS the browser returns through the deep link and
-    // [_onAuthChanged] completes the hand-off.
-    _awaitingOAuth = true;
     setState(() => _loadingGoogle = false);
   }
 
@@ -138,19 +160,22 @@ class _LoginScreenState extends State<LoginScreen>
     // comment lines below are kept from the earlier flow; when the
     // account already has a stored name, that name is used instead of
     // an empty one.
-    context.read<UserProvider>().updateUser(UserProfile(
-        // Name stays empty on a fresh login — it is set during sign-up
-        // or later in Edit Profile, never invented here.
+    await CloudSettings.instance.ensureLoaded();
+    if (!mounted) return;
+    final userProv = context.read<UserProvider>();
+    if (!userProv.isLoaded && userProv.user.email.isEmpty) {
+      userProv.updateUser(UserProfile(
         fullName: auth.accountName,
         email: _emailCtrl.text.trim(),
       ));
+    }
     await showPremiumSuccess(context);
     if (!mounted) return;
-    // First login (setup not completed yet) goes to the income/budget
-    // setup screen before the dashboard; everyone else goes straight in.
+    final setupDone =
+        CloudSettings.instance.getBool(SettingKeys.setupDone) ?? auth.isSetupDone;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => auth.isSetupDone ? const MainShell() : const SetupScreen(),
+        builder: (_) => setupDone ? const MainShell() : const SetupScreen(),
       ),
       (_) => false,
     );
@@ -175,10 +200,11 @@ class _LoginScreenState extends State<LoginScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const AppLogo(size: 72, variant: AppLogoVariant.markOnly),
-                const SizedBox(height: AuthSpacing.md),
+                const AppLogo(size: 108, variant: AppLogoVariant.markOnly),
+                const SizedBox(height: AuthSpacing.sm),
                 Text(
                   'Welcome Back',
+                  textAlign: TextAlign.center,
                   style: TextStyles.h1(context).copyWith(
                     color: AppColors.darkTextPrimary,
                     fontSize: 28,
@@ -254,16 +280,20 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: AuthSpacing.lg),
 
-          // ═══ Social: 2 full-width outlined buttons ═══
+          // ═══ Social: divider + full-width outlined buttons ═══
           AuthStaggerItem(
             controller: _entrance,
             start: 0.24,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const AuthDividerRow(),
+                const SizedBox(height: AuthSpacing.md),
                 AuthSocialButtonWide(
                   label: 'Continue with Google',
                   icon: Icons.g_mobiledata_rounded,
                   iconColor: const Color(0xFFEA4335),
+                  loading: _loadingGoogle,
                   onTap: _signInWithGoogle,
                 ),
                 const SizedBox(height: AuthSpacing.sm),
@@ -276,7 +306,7 @@ class _LoginScreenState extends State<LoginScreen>
               ],
             ),
           ),
-          const SizedBox(height: AuthSpacing.xl),
+          const SizedBox(height: AuthSpacing.lg),
 
           // ═══ Sign up link (centered text — matches register's pattern) ═══
           AuthStaggerItem(

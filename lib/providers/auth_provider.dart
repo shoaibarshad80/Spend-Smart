@@ -148,13 +148,17 @@ class AuthProvider extends ChangeNotifier {
       // The in-memory session is still valid.
     }
     if (changed) {
-      // Google users get their profile row created on first sign-in so
-      // the account is visible in the database immediately (fire-and-
-      // forget; the SyncQueue retries when offline).
-      unawaited(ProfileRepository().save(UserProfile(
-        fullName: _cachedName,
-        email: email,
-      )));
+      // Seed the cloud profile only if this account doesn't have one yet,
+      // so returning users never overwrite their saved phone/occupation/avatar.
+      unawaited(() async {
+        final repo = ProfileRepository();
+        if (await repo.load() == null) {
+          await repo.save(UserProfile(
+            fullName: _cachedName,
+            email: email,
+          ));
+        }
+      }());
       notifyListeners();
     }
   }
@@ -362,13 +366,15 @@ class AuthProvider extends ChangeNotifier {
         return 'Google blocks sign-in inside in-app browsers — open this '
             'page in Chrome or Safari and tap Continue with Google again.';
       }
+      final webRedirect = '${Uri.base.origin}${Uri.base.path}'
+          .replaceFirst(RegExp(r'index\.html$'), '');
       await client.auth.signInWithOAuth(
         OAuthProvider.google,
-        // Scopes omitted on purpose: the server already adds
-        // "email profile" — passing them here duplicated the scope in
-        // the Google URL ("email profile email profile").
+        authScreenLaunchMode: kIsWeb
+            ? LaunchMode.platformDefault
+            : LaunchMode.externalApplication,
         redirectTo: kIsWeb
-            ? '${Uri.base.origin}${Uri.base.path}'
+            ? webRedirect
             : 'io.supabase.spendsmart://login-callback',
       );
       return null;

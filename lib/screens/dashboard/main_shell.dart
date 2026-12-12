@@ -159,12 +159,9 @@ class _MainShellState extends State<MainShell> {
 
   Future<void> _openAddExpense() async {
     HapticFeedback.lightImpact();
-    final saved = await Navigator.of(context).push<bool>(
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(builder: (_) => const AddExpenseScreen()),
     );
-    if (saved == true && mounted && _index != 0) {
-      setState(() => _index = 0);
-    }
   }
 
   @override

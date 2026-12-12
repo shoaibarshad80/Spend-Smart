@@ -13,8 +13,15 @@ void cleanUrl(Uri uri, List<String> removeKeys) {
   for (final key in removeKeys) {
     params.remove(key);
   }
+  final fragParams = uri.fragment.isNotEmpty
+      ? Uri.splitQueryString(uri.fragment)
+      : <String, String>{};
+  for (final key in removeKeys) {
+    fragParams.remove(key);
+  }
   final cleaned = uri.replace(
     queryParameters: params.isEmpty ? null : params,
+    fragment: fragParams.isEmpty ? null : Uri(queryParameters: fragParams).query,
   ).toString();
   html.window.history.replaceState(null, '', cleaned);
 }
